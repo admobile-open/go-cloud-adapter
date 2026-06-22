@@ -2,7 +2,6 @@ package volc
 
 import (
 	"context"
-	"log"
 	"os"
 	"os/signal"
 	"syscall"
@@ -53,10 +52,10 @@ func (c *Consumer) Init(handler func(ts int64, tns int64, log map[string]string)
 	c.handler = handler
 }
 
-func (c *Consumer) Start() {
+func (c *Consumer) Start() error {
 	consumerWorker, err := consumerLibrary.NewConsumer(context.Background(), c.conf, c.Handler)
 	if err != nil {
-		log.Fatalf("new volc log consumer failed: %v", err)
+		return err
 	}
 	c.instance = consumerWorker
 
@@ -65,6 +64,7 @@ func (c *Consumer) Start() {
 
 	c.instance.Start()
 	go c.listen()
+	return nil
 }
 
 func (c *Consumer) listen() {

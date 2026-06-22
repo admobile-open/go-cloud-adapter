@@ -127,7 +127,7 @@ func ReadObjectPosition() {
 		if serverErr, ok := err.(*tos.TosServerError); ok {
 			// 判断对象是否存在
 			if serverErr.StatusCode == http.StatusNotFound {
-				fmt.Println("Object %s position 0 .\n")
+				fmt.Println("Object position 0.")
 			} else {
 				fmt.Println("Error:", serverErr.Error())
 				fmt.Println("Request ID:", serverErr.RequestID)

@@ -13,22 +13,70 @@ import (
 
 	cstorage "github.com/admobile-open/go-cloud-adapter/cloud/storage"
 	aliyun "github.com/admobile-open/go-cloud-adapter/cloud/storage/aliyun"
+	"github.com/admobile-open/go-cloud-adapter/tests/cloud/config"
 )
 
 // 测试用的阿里云存储桶名称和对象基础目录
 var (
-	AliyunBucketName    = "private-material-center"
-	AliyunObjectBaseDir = "github.com/admobile-open/go-cloud-adapter/unit-test"
+	AliyunBucketName    = config.GetEnv("oss_bucket")
+	AliyunObjectBaseDir = filepath.Join(config.GetEnv("oss_dir"), "unit-test")
 )
 
-func NewAliyunClient() (cstorage.Client, error) {
+func NewAliyunClient(t *testing.T) (cstorage.Client, error) {
+	requireConfig(t,
+		"oss_region",
+		"oss_endpoint",
+		"oss_access_key_id",
+		"oss_access_key_secret",
+		"oss_bucket",
+		"oss_dir",
+	)
 	return aliyun.NewClient(&aliyun.Config{
-		Region:          os.Getenv("STORAGE_ALIYUN_REGION"),
-		Endpoint:        os.Getenv("STORAGE_ALIYUN_ENDPOINT"),
-		AccessKeyId:     os.Getenv("STORAGE_ALIYUN_ACCESS_KEY_ID"),
-		AccessKeySecret: os.Getenv("STORAGE_ALIYUN_ACCESS_KEY_SECRET"),
-		SecurityToken:   os.Getenv("STORAGE_ALIYUN_ACCESS_SECURITY_TOKEN"),
+		Region:          config.GetEnv("oss_region"),
+		Endpoint:        config.GetEnv("oss_endpoint"),
+		AccessKeyId:     config.GetEnv("oss_access_key_id"),
+		AccessKeySecret: config.GetEnv("oss_access_key_secret"),
+		SecurityToken:   "",
 	})
+}
+
+func requireConfig(t *testing.T, keys ...string) {
+	missing := make([]string, 0)
+	for _, key := range keys {
+		if strings.TrimSpace(config.GetEnv(key)) == "" {
+			missing = append(missing, key)
+		}
+	}
+	if len(missing) == 0 {
+		return
+	}
+	msg := fmt.Sprintf("missing test cloud config keys: %s", strings.Join(missing, ", "))
+	if t != nil {
+		t.Helper()
+		t.Fatal(msg)
+	}
+	panic(msg)
+}
+
+func cleanupObject(t *testing.T, client cstorage.Client, bucketName, objectName string) {
+	t.Helper()
+	if err := client.DeleteObject(bucketName, objectName); err != nil {
+		t.Logf("cleanup object failed, bucket=%s object=%s err=%v", bucketName, objectName, err)
+	}
+}
+
+func cleanupObjectsFromDirectory(t *testing.T, client cstorage.Client, bucketName, directoryName string) {
+	t.Helper()
+	if err := client.DeleteObjectsFromDirectory(bucketName, directoryName); err != nil {
+		t.Logf("cleanup directory objects failed, bucket=%s dir=%s err=%v", bucketName, directoryName, err)
+	}
+}
+
+func cleanupDirectory(t *testing.T, client cstorage.Client, bucketName, directoryName string) {
+	t.Helper()
+	if _, err := client.DeleteDirectory(bucketName, directoryName, true); err != nil {
+		t.Logf("cleanup directory failed, bucket=%s dir=%s err=%v", bucketName, directoryName, err)
+	}
 }
 
 // 生成唯一的对象名称
@@ -62,7 +110,7 @@ func createTempFile(content ...string) (string, error) {
 // go test -timeout 120s -run ^TestPutObjectFromFile$ go-cloud-adapter/tests/cloud/storage  -count=1 -v
 // PASS
 func TestPutObjectFromFile(t *testing.T) {
-	client, err := NewAliyunClient()
+	client, err := NewAliyunClient(t)
 	if err != nil {
 		t.Fatalf("Failed to create aliyun client: %v", err)
 	}
@@ -95,13 +143,13 @@ func TestPutObjectFromFile(t *testing.T) {
 	t.Logf("Object %s created successfully \n", objectName)
 
 	// 清理
-	// defer client.DeleteObject(AliyunBucketName, objectName)
+	defer cleanupObject(t, client, AliyunBucketName, objectName)
 }
 
 // go test -timeout 120s -run ^TestPutObjectFromContent$ go-cloud-adapter/tests/cloud/storage  -count=1 -v
 // PASS
 func TestPutObjectFromContent(t *testing.T) {
-	client, err := NewAliyunClient()
+	client, err := NewAliyunClient(t)
 	if err != nil {
 		t.Fatalf("Failed to create aliyun client: %v", err)
 	}
@@ -128,13 +176,13 @@ func TestPutObjectFromContent(t *testing.T) {
 	t.Logf("Object %s created successfully \n", objectName)
 
 	// 清理
-	// defer client.DeleteObject(AliyunBucketName, objectName)
+	defer cleanupObject(t, client, AliyunBucketName, objectName)
 }
 
 // go test -timeout 120s -run ^TestPutObjectFromBytes$ go-cloud-adapter/tests/cloud/storage  -count=1 -v
 // PASS
 func TestPutObjectFromBytes(t *testing.T) {
-	client, err := NewAliyunClient()
+	client, err := NewAliyunClient(t)
 	if err != nil {
 		t.Fatalf("Failed to create aliyun client: %v", err)
 	}
@@ -161,13 +209,13 @@ func TestPutObjectFromBytes(t *testing.T) {
 	t.Logf("Object %s created successfully \n", objectName)
 
 	// 清理
-	// defer client.DeleteObject(AliyunBucketName, objectName)
+	defer cleanupObject(t, client, AliyunBucketName, objectName)
 }
 
 // go test -timeout 120s -run ^TestPutObjectFromReader$ go-cloud-adapter/tests/cloud/storage  -count=1 -v
 // PASS
 func TestPutObjectFromReader(t *testing.T) {
-	client, err := NewAliyunClient()
+	client, err := NewAliyunClient(t)
 	if err != nil {
 		t.Fatalf("Failed to create aliyun client: %v", err)
 	}
@@ -195,13 +243,13 @@ func TestPutObjectFromReader(t *testing.T) {
 	t.Logf("Object %s created successfully \n", objectName)
 
 	// 清理
-	// defer client.DeleteObject(AliyunBucketName, objectName)
+	defer cleanupObject(t, client, AliyunBucketName, objectName)
 }
 
 // go test -timeout 120s -run ^TestAppendObjectFromFile$ go-cloud-adapter/tests/cloud/storage  -count=1 -v
 // PASS
 func TestAppendObjectFromFile(t *testing.T) {
-	client, err := NewAliyunClient()
+	client, err := NewAliyunClient(t)
 	if err != nil {
 		t.Fatalf("Failed to create aliyun client: %v", err)
 	}
@@ -242,13 +290,13 @@ func TestAppendObjectFromFile(t *testing.T) {
 	log.Printf("Object %s appended successfully \n", objectName)
 
 	// 清理
-	// defer client.DeleteObject(AliyunBucketName, objectName)
+	defer cleanupObject(t, client, AliyunBucketName, objectName)
 }
 
 // go test -timeout 120s -run ^TestAppendObjectFromContent$ go-cloud-adapter/tests/cloud/storage  -count=1 -v
 // PASS
 func TestAppendObjectFromContent(t *testing.T) {
-	client, err := NewAliyunClient()
+	client, err := NewAliyunClient(t)
 	if err != nil {
 		t.Fatalf("Failed to create aliyun client: %v", err)
 	}
@@ -281,13 +329,13 @@ func TestAppendObjectFromContent(t *testing.T) {
 	log.Printf("Object %s appended successfully \n", objectName)
 
 	// 清理
-	// defer client.DeleteObject(AliyunBucketName, objectName)
+	defer cleanupObject(t, client, AliyunBucketName, objectName)
 }
 
 // go test -timeout 120s -run ^TestAppendObjectFromBytes$ go-cloud-adapter/tests/cloud/storage  -count=1 -v
 // PASS
 func TestAppendObjectFromBytes(t *testing.T) {
-	client, err := NewAliyunClient()
+	client, err := NewAliyunClient(t)
 	if err != nil {
 		t.Fatalf("Failed to create aliyun client: %v", err)
 	}
@@ -320,13 +368,13 @@ func TestAppendObjectFromBytes(t *testing.T) {
 	log.Printf("Object %s appended successfully \n", objectName)
 
 	// 清理
-	// defer client.DeleteObject(AliyunBucketName, objectName)
+	defer cleanupObject(t, client, AliyunBucketName, objectName)
 }
 
 // go test -timeout 120s -run ^TestAppendObjectFromReader$ go-cloud-adapter/tests/cloud/storage  -count=1 -v
 // PASS
 func TestAppendObjectFromReader(t *testing.T) {
-	client, err := NewAliyunClient()
+	client, err := NewAliyunClient(t)
 	if err != nil {
 		t.Fatalf("Failed to create aliyun client: %v", err)
 	}
@@ -360,13 +408,13 @@ func TestAppendObjectFromReader(t *testing.T) {
 	log.Printf("Object %s appended successfully \n", objectName)
 
 	// 清理
-	// defer client.DeleteObject(AliyunBucketName, objectName)
+	defer cleanupObject(t, client, AliyunBucketName, objectName)
 }
 
 // go test -timeout 120s -run ^TestUploadFileMultipart$ go-cloud-adapter/tests/cloud/storage  -count=1 -v
 // PASS
 func TestUploadFileMultipart(t *testing.T) {
-	client, err := NewAliyunClient()
+	client, err := NewAliyunClient(t)
 	if err != nil {
 		t.Fatalf("Failed to create aliyun client: %v", err)
 	}
@@ -404,13 +452,13 @@ func TestUploadFileMultipart(t *testing.T) {
 	log.Printf("Object %s  multipart uploaded successfully \n", objectName)
 
 	// 清理
-	// defer client.DeleteObject(AliyunBucketName, objectName)
+	defer cleanupObject(t, client, AliyunBucketName, objectName)
 }
 
 // go test -timeout 120s -run ^TestUploadFileBreakpoint$ go-cloud-adapter/tests/cloud/storage  -count=1 -v
 // PASS
 func TestUploadFileBreakpoint(t *testing.T) {
-	client, err := NewAliyunClient()
+	client, err := NewAliyunClient(t)
 	if err != nil {
 		t.Fatalf("Failed to create aliyun client: %v", err)
 	}
@@ -448,13 +496,13 @@ func TestUploadFileBreakpoint(t *testing.T) {
 	log.Printf("Object %s breakpoint uploaded successfully \n", objectName)
 
 	// 清理
-	// defer client.DeleteObject(AliyunBucketName, objectName)
+	defer cleanupObject(t, client, AliyunBucketName, objectName)
 }
 
 // go test -timeout 120s -run ^TestReadObjectSelfMetas$ go-cloud-adapter/tests/cloud/storage  -count=1 -v
 // PASS
 func TestReadObjectSelfMetas(t *testing.T) {
-	client, err := NewAliyunClient()
+	client, err := NewAliyunClient(t)
 	if err != nil {
 		t.Fatalf("Failed to create aliyun client: %v", err)
 	}
@@ -489,13 +537,44 @@ func TestReadObjectSelfMetas(t *testing.T) {
 	log.Printf("Object %s metas read successfully \n", objectName)
 
 	// 清理
-	// defer client.DeleteObject(AliyunBucketName, objectName)
+	defer cleanupObject(t, client, AliyunBucketName, objectName)
+}
+
+func TestReadObjectHead(t *testing.T) {
+	client, err := NewAliyunClient(t)
+	if err != nil {
+		t.Fatalf("Failed to create aliyun client: %v", err)
+	}
+
+	testContent := "test content"
+	objectName := generateObjectName("read-head")
+	meta := map[string]string{"test-key": "test-value"}
+
+	err = client.PutObjectFromContent(AliyunBucketName, objectName, testContent, meta, 0, nil)
+	if err != nil {
+		t.Fatalf("PutObjectFromContent failed: %v", err)
+	}
+	defer cleanupObject(t, client, AliyunBucketName, objectName)
+
+	head, exists, err := client.ReadObjectHead(AliyunBucketName, objectName)
+	if err != nil {
+		t.Fatalf("ReadObjectHead failed: %v", err)
+	}
+	if !exists {
+		t.Fatal("Object should exist when reading head")
+	}
+	if head.ContentLength != int64(len(testContent)) {
+		t.Fatalf("ContentLength mismatch, want=%d got=%d", len(testContent), head.ContentLength)
+	}
+	if head.Metadata["test-key"] != "test-value" {
+		t.Fatalf("metadata mismatch, got=%v", head.Metadata)
+	}
 }
 
 // go test -timeout 120s -run ^TestUpdateObjectMetas$ go-cloud-adapter/tests/cloud/storage  -count=1 -v
 // PASS
 func TestUpdateObjectMetas(t *testing.T) {
-	client, err := NewAliyunClient()
+	client, err := NewAliyunClient(t)
 	if err != nil {
 		t.Fatalf("Failed to create aliyun client: %v", err)
 	}
@@ -532,13 +611,13 @@ func TestUpdateObjectMetas(t *testing.T) {
 	log.Printf("Object %s metas updated successfully \n", objectName)
 
 	// 清理
-	// defer client.DeleteObject(AliyunBucketName, objectName)
+	defer cleanupObject(t, client, AliyunBucketName, objectName)
 }
 
 // go test -timeout 120s -run ^TestSetObjectNxMeta$ go-cloud-adapter/tests/cloud/storage  -count=1 -v
 // PASS
 func TestSetObjectNxMeta(t *testing.T) {
-	client, err := NewAliyunClient()
+	client, err := NewAliyunClient(t)
 	if err != nil {
 		t.Fatalf("Failed to create aliyun client: %v", err)
 	}
@@ -574,13 +653,13 @@ func TestSetObjectNxMeta(t *testing.T) {
 	log.Printf("Object %s nx metas set successfully \n", objectName)
 
 	// 清理
-	// defer client.DeleteObject(AliyunBucketName, objectName)
+	defer cleanupObject(t, client, AliyunBucketName, objectName)
 }
 
 // go test -timeout 120s -run ^TestReadObjectPosition$ go-cloud-adapter/tests/cloud/storage  -count=1 -v
 // PASS
 func TestReadObjectPosition(t *testing.T) {
-	client, err := NewAliyunClient()
+	client, err := NewAliyunClient(t)
 	if err != nil {
 		t.Fatalf("Failed to create aliyun client: %v", err)
 	}
@@ -609,13 +688,13 @@ func TestReadObjectPosition(t *testing.T) {
 	log.Printf("Object %s position read successfully \n", objectName)
 
 	// 清理
-	// defer client.DeleteObject(AliyunBucketName, objectName)
+	defer cleanupObject(t, client, AliyunBucketName, objectName)
 }
 
 // go test -timeout 120s -run ^TestGetObjectToFile$ go-cloud-adapter/tests/cloud/storage  -count=1 -v
 // PASS
 func TestGetObjectToFile(t *testing.T) {
-	client, err := NewAliyunClient()
+	client, err := NewAliyunClient(t)
 	if err != nil {
 		t.Fatalf("Failed to create aliyun client: %v", err)
 	}
@@ -654,13 +733,13 @@ func TestGetObjectToFile(t *testing.T) {
 	log.Printf("Object %s downloaded successfully to %s \n", objectName, destPath.Name())
 
 	// 清理
-	// defer client.DeleteObject(AliyunBucketName, objectName)
+	defer cleanupObject(t, client, AliyunBucketName, objectName)
 }
 
 // go test -timeout 120s -run ^TestGetObjectContent$ go-cloud-adapter/tests/cloud/storage  -count=1 -v
 // PASS
 func TestGetObjectContent(t *testing.T) {
-	client, err := NewAliyunClient()
+	client, err := NewAliyunClient(t)
 	if err != nil {
 		t.Fatalf("Failed to create aliyun client: %v", err)
 	}
@@ -686,13 +765,13 @@ func TestGetObjectContent(t *testing.T) {
 	log.Printf("Object %s content read successfully \n", objectName)
 
 	// 清理
-	// defer client.DeleteObject(AliyunBucketName, objectName)
+	defer cleanupObject(t, client, AliyunBucketName, objectName)
 }
 
 // go test -timeout 120s -run ^TestGetObjectBytes$ go-cloud-adapter/tests/cloud/storage  -count=1 -v
 // PASS
 func TestGetObjectBytes(t *testing.T) {
-	client, err := NewAliyunClient()
+	client, err := NewAliyunClient(t)
 	if err != nil {
 		t.Fatalf("Failed to create aliyun client: %v", err)
 	}
@@ -718,13 +797,13 @@ func TestGetObjectBytes(t *testing.T) {
 	log.Printf("Object %s bytes read successfully \n", objectName)
 
 	// 清理
-	// defer client.DeleteObject(AliyunBucketName, objectName)
+	defer cleanupObject(t, client, AliyunBucketName, objectName)
 }
 
 // go test -timeout 120s -run ^TestGetObjectBytesRange$ go-cloud-adapter/tests/cloud/storage  -count=1 -v
 // PASS
 func TestGetObjectBytesRange(t *testing.T) {
-	client, err := NewAliyunClient()
+	client, err := NewAliyunClient(t)
 	if err != nil {
 		t.Fatalf("Failed to create aliyun client: %v", err)
 	}
@@ -751,13 +830,13 @@ func TestGetObjectBytesRange(t *testing.T) {
 	log.Printf("Object %s bytes range read successfully \n", objectName)
 
 	// 清理
-	// defer client.DeleteObject(AliyunBucketName, objectName)
+	defer cleanupObject(t, client, AliyunBucketName, objectName)
 }
 
 // go test -timeout 120s -run ^TestGetObjectToWriter$ go-cloud-adapter/tests/cloud/storage  -count=1 -v
 // PASS
 func TestGetObjectToWriter(t *testing.T) {
-	client, err := NewAliyunClient()
+	client, err := NewAliyunClient(t)
 	if err != nil {
 		t.Fatalf("Failed to create aliyun client: %v", err)
 	}
@@ -784,13 +863,13 @@ func TestGetObjectToWriter(t *testing.T) {
 	log.Printf("Object %s content read successfully \n", objectName)
 
 	// 清理
-	// defer client.DeleteObject(AliyunBucketName, objectName)
+	defer cleanupObject(t, client, AliyunBucketName, objectName)
 }
 
 // go test -timeout 120s -run ^TestCheckObjectExist$ go-cloud-adapter/tests/cloud/storage  -count=1 -v
 // PASS
 func TestCheckObjectExist(t *testing.T) {
-	client, err := NewAliyunClient()
+	client, err := NewAliyunClient(t)
 	if err != nil {
 		t.Fatalf("Failed to create aliyun client: %v", err)
 	}
@@ -825,19 +904,20 @@ func TestCheckObjectExist(t *testing.T) {
 	log.Printf("Object %s checked successfully \n", objectName)
 
 	// 清理
-	// defer client.DeleteObject(AliyunBucketName, objectName)
+	defer cleanupObject(t, client, AliyunBucketName, objectName)
 }
 
 // go test -timeout 120s -run ^TestListObjects$ go-cloud-adapter/tests/cloud/storage  -count=1 -v
 // PASS
 func TestListObjects(t *testing.T) {
-	client, err := NewAliyunClient()
+	client, err := NewAliyunClient(t)
 	if err != nil {
 		t.Fatalf("Failed to create aliyun client: %v", err)
 	}
 
 	// 创建测试对象前缀
 	prefix := generateObjectDir("list-objects") + "/"
+	defer cleanupObjectsFromDirectory(t, client, AliyunBucketName, prefix)
 
 	// 创建多个测试对象
 	objectNames := make([]string, 3)
@@ -864,22 +944,20 @@ func TestListObjects(t *testing.T) {
 		log.Printf("Object %s listed successfully \n", obj)
 	}
 
-	// 清理
-	// for _, objName := range objectNames {
-	// 	client.DeleteObject(AliyunBucketName, objName)
-	// }
+	_ = objectNames
 }
 
 // go test -timeout 120s -run ^TestListObjectFiles$ go-cloud-adapter/tests/cloud/storage  -count=1 -v
 // PASS
 func TestListObjectFiles(t *testing.T) {
-	client, err := NewAliyunClient()
+	client, err := NewAliyunClient(t)
 	if err != nil {
 		t.Fatalf("Failed to create aliyun client: %v", err)
 	}
 
 	// 创建测试目录前缀
 	dirPrefix := generateObjectDir("list-files") + "/"
+	defer cleanupObjectsFromDirectory(t, client, AliyunBucketName, dirPrefix)
 
 	// 创建多个测试文件
 	fileNames := make([]string, 3)
@@ -906,22 +984,20 @@ func TestListObjectFiles(t *testing.T) {
 		log.Printf("File %s listed successfully \n", file)
 	}
 
-	// 清理
-	// for _, fileName := range fileNames {
-	// 	client.DeleteObject(AliyunBucketName, fileName)
-	// }
+	_ = fileNames
 }
 
 // go test -timeout 120s -run ^TestListObjectDirectories$ go-cloud-adapter/tests/cloud/storage  -count=1 -v
 // PASS
 func TestListObjectDirectories(t *testing.T) {
-	client, err := NewAliyunClient()
+	client, err := NewAliyunClient(t)
 	if err != nil {
 		t.Fatalf("Failed to create aliyun client: %v", err)
 	}
 
 	// 创建测试目录结构
 	basePrefix := generateObjectDir("list-dirs") + "/"
+	defer cleanupObjectsFromDirectory(t, client, AliyunBucketName, basePrefix)
 	dirNames := []string{"dir1/", "dir2/", "dir3/"}
 
 	// 创建目录（通过上传目录下的文件）
@@ -948,17 +1024,13 @@ func TestListObjectDirectories(t *testing.T) {
 		log.Printf("Directory %s listed successfully \n", dir)
 	}
 
-	// 清理
-	// for _, dir := range dirNames {
-	// 	objName := basePrefix + dir + "file.txt"
-	// 	client.DeleteObject(AliyunBucketName, objName)
-	// }
+	_ = dirNames
 }
 
 // go test -timeout 120s -run ^TestCopyObject$ go-cloud-adapter/tests/cloud/storage  -count=1 -v
 // PASS
 func TestCopyObject(t *testing.T) {
-	client, err := NewAliyunClient()
+	client, err := NewAliyunClient(t)
 	if err != nil {
 		t.Fatalf("Failed to create aliyun client: %v", err)
 	}
@@ -1000,14 +1072,14 @@ func TestCopyObject(t *testing.T) {
 	log.Printf("Object %s copied successfully to %s \n", sourceName, destName)
 
 	// 清理
-	// defer client.DeleteObject(AliyunBucketName, sourceName)
-	// defer client.DeleteObject(AliyunBucketName, destName)
+	defer cleanupObject(t, client, AliyunBucketName, sourceName)
+	defer cleanupObject(t, client, AliyunBucketName, destName)
 }
 
 // go test -timeout 120s -run ^TestMkIfNxObject$ go-cloud-adapter/tests/cloud/storage  -count=1 -v
 // PASS
 func TestMkIfNxObject(t *testing.T) {
-	client, err := NewAliyunClient()
+	client, err := NewAliyunClient(t)
 	if err != nil {
 		t.Fatalf("Failed to create aliyun client: %v", err)
 	}
@@ -1036,13 +1108,13 @@ func TestMkIfNxObject(t *testing.T) {
 	log.Printf("Object %s created if not exist successfully \n", objectName)
 
 	// 清理
-	// defer client.DeleteObject(AliyunBucketName, objectName)
+	defer cleanupObject(t, client, AliyunBucketName, objectName)
 }
 
 // go test -timeout 120s -run ^TestMkIfNxAppendableObject$ go-cloud-adapter/tests/cloud/storage  -count=1 -v
 // PASS
 func TestMkIfNxAppendableObject(t *testing.T) {
-	client, err := NewAliyunClient()
+	client, err := NewAliyunClient(t)
 	if err != nil {
 		t.Fatalf("Failed to create aliyun client: %v", err)
 	}
@@ -1088,13 +1160,13 @@ func TestMkIfNxAppendableObject(t *testing.T) {
 	log.Printf("Object %s created if not exist successfully \n", objectName)
 
 	// 清理
-	// defer client.DeleteObject(AliyunBucketName, objectName)
+	defer cleanupObject(t, client, AliyunBucketName, objectName)
 }
 
 // go test -timeout 120s -run ^TestDeleteObject$ go-cloud-adapter/tests/cloud/storage  -count=1 -v
 // PASS
 func TestDeleteObject(t *testing.T) {
-	client, err := NewAliyunClient()
+	client, err := NewAliyunClient(t)
 	if err != nil {
 		t.Fatalf("Failed to create aliyun client: %v", err)
 	}
@@ -1129,7 +1201,7 @@ func TestDeleteObject(t *testing.T) {
 // go test -timeout 120s -run ^TestDeleteObjects$ go-cloud-adapter/tests/cloud/storage  -count=1 -v
 // PASS
 func TestDeleteObjects(t *testing.T) {
-	client, err := NewAliyunClient()
+	client, err := NewAliyunClient(t)
 	if err != nil {
 		t.Fatalf("Failed to create aliyun client: %v", err)
 	}
@@ -1167,13 +1239,14 @@ func TestDeleteObjects(t *testing.T) {
 // go test -timeout 120s -run ^TestDeleteObjectsFromDirectory$ go-cloud-adapter/tests/cloud/storage  -count=1 -v
 // PASS
 func TestDeleteObjectsFromDirectory(t *testing.T) {
-	client, err := NewAliyunClient()
+	client, err := NewAliyunClient(t)
 	if err != nil {
 		t.Fatalf("Failed to create aliyun client: %v", err)
 	}
 
 	// 创建测试目录和文件
 	dirName := generateObjectDir("delete-dir-objects") + "/"
+	defer cleanupObjectsFromDirectory(t, client, AliyunBucketName, dirName)
 	objectNames := make([]string, 3)
 	deleteObjectNames := make([]string, 2)
 	for i := 0; i < 3; i++ {
@@ -1210,13 +1283,14 @@ func TestDeleteObjectsFromDirectory(t *testing.T) {
 // go test -timeout 120s -run ^TestDeleteDirectory$ go-cloud-adapter/tests/cloud/storage  -count=1 -v
 // PASS
 func TestDeleteDirectory(t *testing.T) {
-	client, err := NewAliyunClient()
+	client, err := NewAliyunClient(t)
 	if err != nil {
 		t.Fatalf("Failed to create aliyun client: %v", err)
 	}
 
 	// 创建测试目录和文件
 	dirName := generateObjectDir("delete-directory") + "/"
+	defer cleanupDirectory(t, client, AliyunBucketName, dirName)
 	fileNames := make([]string, 2)
 	for i := 0; i < 2; i++ {
 		fileNames[i] = dirName + "file-" + strconv.Itoa(i) + ".txt"

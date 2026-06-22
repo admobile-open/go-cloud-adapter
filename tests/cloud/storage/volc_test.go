@@ -13,21 +13,30 @@ import (
 
 	cstorage "github.com/admobile-open/go-cloud-adapter/cloud/storage"
 	volc "github.com/admobile-open/go-cloud-adapter/cloud/storage/volc"
+	"github.com/admobile-open/go-cloud-adapter/tests/cloud/config"
 )
 
 // 测试用的火山引擎存储桶名称和对象基础目录
 var (
-	VolcBucketName    = "ad-private-bucket"
-	VolcObjectBaseDir = "github.com/admobile-open/go-cloud-adapter/unit-test"
+	VolcBucketName    = config.GetEnv("tos_bucket")
+	VolcObjectBaseDir = filepath.Join(config.GetEnv("tos_dir"), "unit-test")
 )
 
-func NewVolcClient() (cstorage.Client, error) {
+func NewVolcClient(t *testing.T) (cstorage.Client, error) {
+	requireConfig(t,
+		"tos_endpoint",
+		"tos_access_key_id",
+		"tos_access_key_secret",
+		"tos_region",
+		"tos_bucket",
+		"tos_dir",
+	)
 	return volc.NewClient(&volc.Config{
-		Endpoint:        os.Getenv("STORAGE_VOLC_ENDPOINT"),
-		AccessKeyId:     os.Getenv("STORAGE_VOLC_ACCESS_KEY_ID"),
-		AccessKeySecret: os.Getenv("STORAGE_VOLC_ACCESS_KEY_SECRET"),
-		SecurityToken:   os.Getenv("STORAGE_VOLC_SECURITY_TOKEN"),
-		Region:          os.Getenv("STORAGE_VOLC_REGION"),
+		Endpoint:        config.GetEnv("tos_endpoint"),
+		AccessKeyId:     config.GetEnv("tos_access_key_id"),
+		AccessKeySecret: config.GetEnv("tos_access_key_secret"),
+		SecurityToken:   "",
+		Region:          config.GetEnv("tos_region"),
 	}, false, time.Minute*2)
 }
 
@@ -45,7 +54,7 @@ func generateVolcDir(prefix string) string {
 // go test -timeout 120s -run ^TestVolcPutObjectFromFile$ go-cloud-adapter/tests/cloud/storage  -count=1 -v
 // PASS
 func TestVolcPutObjectFromFile(t *testing.T) {
-	client, err := NewVolcClient()
+	client, err := NewVolcClient(t)
 	if err != nil {
 		t.Fatalf("Failed to create volc client: %v", err)
 	}
@@ -78,13 +87,13 @@ func TestVolcPutObjectFromFile(t *testing.T) {
 	log.Printf("Object %s put from file successfully", objectName)
 
 	// 清理
-	// defer client.DeleteObject(VolcBucketName, objectName)
+	defer cleanupObject(t, client, VolcBucketName, objectName)
 }
 
 // go test -timeout 120s -run ^TestVolcPutObjectFromContent$ go-cloud-adapter/tests/cloud/storage  -count=1 -v
 // PASS
 func TestVolcPutObjectFromContent(t *testing.T) {
-	client, err := NewVolcClient()
+	client, err := NewVolcClient(t)
 	if err != nil {
 		t.Fatalf("Failed to create volc client: %v", err)
 	}
@@ -111,13 +120,13 @@ func TestVolcPutObjectFromContent(t *testing.T) {
 	log.Printf("Object %s put from content successfully", objectName)
 
 	// 清理
-	// defer client.DeleteObject(VolcBucketName, objectName)
+	defer cleanupObject(t, client, VolcBucketName, objectName)
 }
 
 // go test -timeout 120s -run ^TestVolcPutObjectFromBytes$ go-cloud-adapter/tests/cloud/storage  -count=1 -v
 // PASS
 func TestVolcPutObjectFromBytes(t *testing.T) {
-	client, err := NewVolcClient()
+	client, err := NewVolcClient(t)
 	if err != nil {
 		t.Fatalf("Failed to create volc client: %v", err)
 	}
@@ -144,13 +153,13 @@ func TestVolcPutObjectFromBytes(t *testing.T) {
 	log.Printf("Object %s put from bytes successfully", objectName)
 
 	// 清理
-	// defer client.DeleteObject(VolcBucketName, objectName)
+	defer cleanupObject(t, client, VolcBucketName, objectName)
 }
 
 // go test -timeout 120s -run ^TestVolcPutObjectFromReader$ go-cloud-adapter/tests/cloud/storage  -count=1 -v
 // PASS
 func TestVolcPutObjectFromReader(t *testing.T) {
-	client, err := NewVolcClient()
+	client, err := NewVolcClient(t)
 	if err != nil {
 		t.Fatalf("Failed to create volc client: %v", err)
 	}
@@ -178,13 +187,13 @@ func TestVolcPutObjectFromReader(t *testing.T) {
 	log.Printf("Object %s put from reader successfully", objectName)
 
 	// 清理
-	// defer client.DeleteObject(VolcBucketName, objectName)
+	defer cleanupObject(t, client, VolcBucketName, objectName)
 }
 
 // go test -timeout 120s -run ^TestVolcAppendObjectFromFile$ go-cloud-adapter/tests/cloud/storage  -count=1 -v
 // PASS
 func TestVolcAppendObjectFromFile(t *testing.T) {
-	client, err := NewVolcClient()
+	client, err := NewVolcClient(t)
 	if err != nil {
 		t.Fatalf("Failed to create volc client: %v", err)
 	}
@@ -224,13 +233,13 @@ func TestVolcAppendObjectFromFile(t *testing.T) {
 	log.Printf("Object %s appended from file successfully", objectName)
 
 	// 清理
-	// defer client.DeleteObject(VolcBucketName, objectName)
+	defer cleanupObject(t, client, VolcBucketName, objectName)
 }
 
 // go test -timeout 120s -run ^TestVolcAppendObjectFromContent$ go-cloud-adapter/tests/cloud/storage  -count=1 -v
 // PASS
 func TestVolcAppendObjectFromContent(t *testing.T) {
-	client, err := NewVolcClient()
+	client, err := NewVolcClient(t)
 	if err != nil {
 		t.Fatalf("Failed to create volc client: %v", err)
 	}
@@ -263,13 +272,13 @@ func TestVolcAppendObjectFromContent(t *testing.T) {
 	log.Printf("Object %s appended from content successfully", objectName)
 
 	// 清理
-	// defer client.DeleteObject(VolcBucketName, objectName)
+	defer cleanupObject(t, client, VolcBucketName, objectName)
 }
 
 // go test -timeout 120s -run ^TestVolcAppendObjectFromBytes$ go-cloud-adapter/tests/cloud/storage  -count=1 -v
 // PASS
 func TestVolcAppendObjectFromBytes(t *testing.T) {
-	client, err := NewVolcClient()
+	client, err := NewVolcClient(t)
 	if err != nil {
 		t.Fatalf("Failed to create volc client: %v", err)
 	}
@@ -302,13 +311,13 @@ func TestVolcAppendObjectFromBytes(t *testing.T) {
 	log.Printf("Object %s appended from bytes successfully", objectName)
 
 	// 清理
-	// defer client.DeleteObject(VolcBucketName, objectName)
+	defer cleanupObject(t, client, VolcBucketName, objectName)
 }
 
 // go test -timeout 120s -run ^TestVolcAppendObjectFromReader$ go-cloud-adapter/tests/cloud/storage  -count=1 -v
 // PASS
 func TestVolcAppendObjectFromReader(t *testing.T) {
-	client, err := NewVolcClient()
+	client, err := NewVolcClient(t)
 	if err != nil {
 		t.Fatalf("Failed to create volc client: %v", err)
 	}
@@ -342,13 +351,13 @@ func TestVolcAppendObjectFromReader(t *testing.T) {
 	log.Printf("Object %s appended from reader successfully", objectName)
 
 	// 清理
-	// defer client.DeleteObject(VolcBucketName, objectName)
+	defer cleanupObject(t, client, VolcBucketName, objectName)
 }
 
 // go test -timeout 120s -run ^TestVolcUploadFileMultipart$ go-cloud-adapter/tests/cloud/storage  -count=1 -v
 // PASS
 func TestVolcUploadFileMultipart(t *testing.T) {
-	client, err := NewVolcClient()
+	client, err := NewVolcClient(t)
 	if err != nil {
 		t.Fatalf("Failed to create volc client: %v", err)
 	}
@@ -386,13 +395,13 @@ func TestVolcUploadFileMultipart(t *testing.T) {
 	log.Printf("Object %s  multipart uploaded successfully \n", objectName)
 
 	// 清理
-	// defer client.DeleteObject(VolcBucketName, objectName)
+	defer cleanupObject(t, client, VolcBucketName, objectName)
 }
 
 // go test -timeout 120s -run ^TestVolcUploadFileBreakpoint$ go-cloud-adapter/tests/cloud/storage  -count=1 -v
 // PASS
 func TestVolcUploadFileBreakpoint(t *testing.T) {
-	client, err := NewVolcClient()
+	client, err := NewVolcClient(t)
 	if err != nil {
 		t.Fatalf("Failed to create volc client: %v", err)
 	}
@@ -430,13 +439,13 @@ func TestVolcUploadFileBreakpoint(t *testing.T) {
 	log.Printf("Object %s  breakpoint uploaded successfully \n", objectName)
 
 	// 清理
-	// defer client.DeleteObject(VolcBucketName, objectName)
+	defer cleanupObject(t, client, VolcBucketName, objectName)
 }
 
 // go test -timeout 120s -run ^TestVolcReadObjectSelfMetas$ go-cloud-adapter/tests/cloud/storage  -count=1 -v
 // PASS
 func TestVolcReadObjectSelfMetas(t *testing.T) {
-	client, err := NewVolcClient()
+	client, err := NewVolcClient(t)
 	if err != nil {
 		t.Fatalf("Failed to create volc client: %v", err)
 	}
@@ -471,13 +480,13 @@ func TestVolcReadObjectSelfMetas(t *testing.T) {
 	log.Printf("Object %s  self metas read successfully, retrievedMeta:%+v \n", objectName, retrievedMeta)
 
 	// 清理
-	// defer client.DeleteObject(VolcBucketName, objectName)
+	defer cleanupObject(t, client, VolcBucketName, objectName)
 }
 
 // go test -timeout 120s -run ^TestVolcUpdateObjectMetas$ go-cloud-adapter/tests/cloud/storage  -count=1 -v
 // PASS
 func TestVolcUpdateObjectMetas(t *testing.T) {
-	client, err := NewVolcClient()
+	client, err := NewVolcClient(t)
 	if err != nil {
 		t.Fatalf("Failed to create volc client: %v", err)
 	}
@@ -514,13 +523,13 @@ func TestVolcUpdateObjectMetas(t *testing.T) {
 	log.Printf("Object %s  self metas updated successfully, retrievedMeta:%+v \n", objectName, retrievedMeta)
 
 	// 清理
-	// defer client.DeleteObject(VolcBucketName, objectName)
+	defer cleanupObject(t, client, VolcBucketName, objectName)
 }
 
 // go test -timeout 120s -run ^TestVolcSetObjectNxMeta$ go-cloud-adapter/tests/cloud/storage  -count=1 -v
 // PASS
 func TestVolcSetObjectNxMeta(t *testing.T) {
-	client, err := NewVolcClient()
+	client, err := NewVolcClient(t)
 	if err != nil {
 		t.Fatalf("Failed to create volc client: %v", err)
 	}
@@ -556,13 +565,13 @@ func TestVolcSetObjectNxMeta(t *testing.T) {
 	log.Printf("Object %s  nx meta set successfully \n", objectName)
 
 	// 清理
-	// defer client.DeleteObject(VolcBucketName, objectName)
+	defer cleanupObject(t, client, VolcBucketName, objectName)
 }
 
 // go test -timeout 120s -run ^TestVolcReadObjectPosition$ go-cloud-adapter/tests/cloud/storage  -count=1 -v
 // PASS
 func TestVolcReadObjectPosition(t *testing.T) {
-	client, err := NewVolcClient()
+	client, err := NewVolcClient(t)
 	if err != nil {
 		t.Fatalf("Failed to create volc client: %v", err)
 	}
@@ -591,13 +600,13 @@ func TestVolcReadObjectPosition(t *testing.T) {
 	log.Printf("Object %s  position read successfully, position:%d \n", objectName, position)
 
 	// 清理
-	// defer client.DeleteObject(VolcBucketName, objectName)
+	defer cleanupObject(t, client, VolcBucketName, objectName)
 }
 
 // go test -timeout 120s -run ^TestVolcGetObjectToFile$ go-cloud-adapter/tests/cloud/storage  -count=1 -v
 // PASS
 func TestVolcGetObjectToFile(t *testing.T) {
-	client, err := NewVolcClient()
+	client, err := NewVolcClient(t)
 	if err != nil {
 		t.Fatalf("Failed to create volc client: %v", err)
 	}
@@ -636,13 +645,13 @@ func TestVolcGetObjectToFile(t *testing.T) {
 	log.Printf("Object %s  downloaded to file successfully, destPath:%s \n", objectName, destPath.Name())
 
 	// 清理
-	// defer client.DeleteObject(VolcBucketName, objectName)
+	defer cleanupObject(t, client, VolcBucketName, objectName)
 }
 
 // go test -timeout 120s -run ^TestVolcGetObjectContent$ go-cloud-adapter/tests/cloud/storage  -count=1 -v
 // PASS
 func TestVolcGetObjectContent(t *testing.T) {
-	client, err := NewVolcClient()
+	client, err := NewVolcClient(t)
 	if err != nil {
 		t.Fatalf("Failed to create volc client: %v", err)
 	}
@@ -668,13 +677,13 @@ func TestVolcGetObjectContent(t *testing.T) {
 	log.Printf("Object %s  content read successfully, content:%s \n", objectName, content)
 
 	// 清理
-	// defer client.DeleteObject(VolcBucketName, objectName)
+	defer cleanupObject(t, client, VolcBucketName, objectName)
 }
 
 // go test -timeout 120s -run ^TestVolcGetObjectBytes$ go-cloud-adapter/tests/cloud/storage  -count=1 -v
 // PASS
 func TestVolcGetObjectBytes(t *testing.T) {
-	client, err := NewVolcClient()
+	client, err := NewVolcClient(t)
 	if err != nil {
 		t.Fatalf("Failed to create volc client: %v", err)
 	}
@@ -700,13 +709,13 @@ func TestVolcGetObjectBytes(t *testing.T) {
 	log.Printf("Object %s  bytes read successfully, bytes:%s \n", objectName, string(bytes))
 
 	// 清理
-	// defer client.DeleteObject(VolcBucketName, objectName)
+	defer cleanupObject(t, client, VolcBucketName, objectName)
 }
 
 // go test -timeout 120s -run ^TestVolcGetObjectBytesRange$ go-cloud-adapter/tests/cloud/storage  -count=1 -v
 // PASS
 func TestVolcGetObjectBytesRange(t *testing.T) {
-	client, err := NewVolcClient()
+	client, err := NewVolcClient(t)
 	if err != nil {
 		t.Fatalf("Failed to create volc client: %v", err)
 	}
@@ -733,13 +742,13 @@ func TestVolcGetObjectBytesRange(t *testing.T) {
 	log.Printf("Object %s  bytes range read successfully, bytes:%s \n", objectName, string(bytes))
 
 	// 清理
-	// defer client.DeleteObject(VolcBucketName, objectName)
+	defer cleanupObject(t, client, VolcBucketName, objectName)
 }
 
 // go test -timeout 120s -run ^TestVolcGetObjectToWriter$ go-cloud-adapter/tests/cloud/storage  -count=1 -v
 // PASS
 func TestVolcGetObjectToWriter(t *testing.T) {
-	client, err := NewVolcClient()
+	client, err := NewVolcClient(t)
 	if err != nil {
 		t.Fatalf("Failed to create volc client: %v", err)
 	}
@@ -766,13 +775,13 @@ func TestVolcGetObjectToWriter(t *testing.T) {
 	log.Printf("Object %s  content read successfully, content:%s \n", objectName, buffer.String())
 
 	// 清理
-	// defer client.DeleteObject(VolcBucketName, objectName)
+	defer cleanupObject(t, client, VolcBucketName, objectName)
 }
 
 // go test -timeout 120s -run ^TestVolcCheckObjectExist$ go-cloud-adapter/tests/cloud/storage  -count=1 -v
 // PASS
 func TestVolcCheckObjectExist(t *testing.T) {
-	client, err := NewVolcClient()
+	client, err := NewVolcClient(t)
 	if err != nil {
 		t.Fatalf("Failed to create volc client: %v", err)
 	}
@@ -807,19 +816,20 @@ func TestVolcCheckObjectExist(t *testing.T) {
 	log.Printf("Object %s  checked exist successfully, exists:%v \n", objectName, exists)
 
 	// 清理
-	// defer client.DeleteObject(VolcBucketName, objectName)
+	defer cleanupObject(t, client, VolcBucketName, objectName)
 }
 
 // go test -timeout 120s -run ^TestVolcListObjects$ go-cloud-adapter/tests/cloud/storage  -count=1 -v
 // PASS
 func TestVolcListObjects(t *testing.T) {
-	client, err := NewVolcClient()
+	client, err := NewVolcClient(t)
 	if err != nil {
 		t.Fatalf("Failed to create volc client: %v", err)
 	}
 
 	// 创建测试对象前缀
 	prefix := generateVolcDir("list-objects") + "/"
+	defer cleanupObjectsFromDirectory(t, client, VolcBucketName, prefix)
 
 	// 创建多个测试对象
 	objectNames := make([]string, 3)
@@ -846,22 +856,20 @@ func TestVolcListObjects(t *testing.T) {
 		log.Printf("Object %s  listed successfully \n", objName)
 	}
 
-	// 清理
-	// for _, objName := range objectNames {
-	// 	client.DeleteObject(VolcBucketName, objName)
-	// }
+	_ = objectNames
 }
 
 // go test -timeout 120s -run ^TestVolcListObjectFiles$ go-cloud-adapter/tests/cloud/storage  -count=1 -v
 // PASS
 func TestVolcListObjectFiles(t *testing.T) {
-	client, err := NewVolcClient()
+	client, err := NewVolcClient(t)
 	if err != nil {
 		t.Fatalf("Failed to create volc client: %v", err)
 	}
 
 	// 创建测试目录前缀
 	dirPrefix := generateVolcDir("list-files") + "/"
+	defer cleanupObjectsFromDirectory(t, client, VolcBucketName, dirPrefix)
 
 	// 创建多个测试文件
 	fileNames := make([]string, 3)
@@ -888,22 +896,20 @@ func TestVolcListObjectFiles(t *testing.T) {
 		log.Printf("File %s  listed successfully \n", fileName)
 	}
 
-	// 清理
-	// for _, fileName := range fileNames {
-	// 	client.DeleteObject(VolcBucketName, fileName)
-	// }
+	_ = fileNames
 }
 
 // go test -timeout 120s -run ^TestVolcListObjectDirectories$ go-cloud-adapter/tests/cloud/storage  -count=1 -v
 // PASS
 func TestVolcListObjectDirectories(t *testing.T) {
-	client, err := NewVolcClient()
+	client, err := NewVolcClient(t)
 	if err != nil {
 		t.Fatalf("Failed to create volc client: %v", err)
 	}
 
 	// 创建测试目录结构
 	basePrefix := generateVolcDir("list-dirs") + "/"
+	defer cleanupObjectsFromDirectory(t, client, VolcBucketName, basePrefix)
 	dirNames := []string{"dir1/", "dir2/", "dir3/"}
 
 	// 创建目录（通过上传目录下的文件）
@@ -930,17 +936,13 @@ func TestVolcListObjectDirectories(t *testing.T) {
 		log.Printf("Directory %s  listed successfully \n", dir)
 	}
 
-	// 清理
-	// for _, dir := range dirNames {
-	// 	objName := basePrefix + dir + "file.txt"
-	// 	client.DeleteObject(VolcBucketName, objName)
-	// }
+	_ = dirNames
 }
 
 // go test -timeout 120s -run ^TestVolcCopyObject$ go-cloud-adapter/tests/cloud/storage  -count=1 -v
 // PASS
 func TestVolcCopyObject(t *testing.T) {
-	client, err := NewVolcClient()
+	client, err := NewVolcClient(t)
 	if err != nil {
 		t.Fatalf("Failed to create volc client: %v", err)
 	}
@@ -982,14 +984,14 @@ func TestVolcCopyObject(t *testing.T) {
 	log.Printf("Object %s  copied successfully, destName:%s \n", sourceName, destName)
 
 	// 清理
-	// defer client.DeleteObject(VolcBucketName, sourceName)
-	// defer client.DeleteObject(VolcBucketName, destName)
+	defer cleanupObject(t, client, VolcBucketName, sourceName)
+	defer cleanupObject(t, client, VolcBucketName, destName)
 }
 
 // go test -timeout 120s -run ^TestVolcMkIfNxObject$ go-cloud-adapter/tests/cloud/storage  -count=1 -v
 // PASS
 func TestVolcMkIfNxObject(t *testing.T) {
-	client, err := NewVolcClient()
+	client, err := NewVolcClient(t)
 	if err != nil {
 		t.Fatalf("Failed to create volc client: %v", err)
 	}
@@ -1018,13 +1020,13 @@ func TestVolcMkIfNxObject(t *testing.T) {
 	log.Printf("Object %s  mk-if-nx successfully \n", objectName)
 
 	// 清理
-	// defer client.DeleteObject(VolcBucketName, objectName)
+	defer cleanupObject(t, client, VolcBucketName, objectName)
 }
 
 // go test -timeout 120s -run ^TestVolcMkIfNxAppendableObject$ go-cloud-adapter/tests/cloud/storage  -count=1 -v
 // PASS
 func TestVolcMkIfNxAppendableObject(t *testing.T) {
-	client, err := NewVolcClient()
+	client, err := NewVolcClient(t)
 	if err != nil {
 		t.Fatalf("Failed to create volc client: %v", err)
 	}
@@ -1070,13 +1072,13 @@ func TestVolcMkIfNxAppendableObject(t *testing.T) {
 	log.Printf("Object %s  mk-if-nx-appendable successfully \n", objectName)
 
 	// 清理
-	// defer client.DeleteObject(VolcBucketName, objectName)
+	defer cleanupObject(t, client, VolcBucketName, objectName)
 }
 
 // go test -timeout 120s -run ^TestVolcDeleteObject$ go-cloud-adapter/tests/cloud/storage  -count=1 -v
 // PASS
 func TestVolcDeleteObject(t *testing.T) {
-	client, err := NewVolcClient()
+	client, err := NewVolcClient(t)
 	if err != nil {
 		t.Fatalf("Failed to create volc client: %v", err)
 	}
@@ -1111,7 +1113,7 @@ func TestVolcDeleteObject(t *testing.T) {
 // go test -timeout 120s -run ^TestVolcDeleteObjects$ go-cloud-adapter/tests/cloud/storage  -count=1 -v
 // PASS
 func TestVolcDeleteObjects(t *testing.T) {
-	client, err := NewVolcClient()
+	client, err := NewVolcClient(t)
 	if err != nil {
 		t.Fatalf("Failed to create volc client: %v", err)
 	}
@@ -1149,13 +1151,14 @@ func TestVolcDeleteObjects(t *testing.T) {
 // go test -timeout 120s -run ^TestVolcDeleteObjectsFromDirectory$ go-cloud-adapter/tests/cloud/storage  -count=1 -v
 // PASS
 func TestVolcDeleteObjectsFromDirectory(t *testing.T) {
-	client, err := NewVolcClient()
+	client, err := NewVolcClient(t)
 	if err != nil {
 		t.Fatalf("Failed to create volc client: %v", err)
 	}
 
 	// 创建测试目录和文件
 	dirName := generateVolcDir("delete-dir-objects") + "/"
+	defer cleanupObjectsFromDirectory(t, client, VolcBucketName, dirName)
 	objectNames := make([]string, 3)
 	for i := 0; i < 3; i++ {
 		objectNames[i] = dirName + "file-" + strconv.Itoa(i)
@@ -1188,13 +1191,14 @@ func TestVolcDeleteObjectsFromDirectory(t *testing.T) {
 // go test -timeout 120s -run ^TestVolcDeleteDirectory$ go-cloud-adapter/tests/cloud/storage  -count=1 -v
 // PASS
 func TestVolcDeleteDirectory(t *testing.T) {
-	client, err := NewVolcClient()
+	client, err := NewVolcClient(t)
 	if err != nil {
 		t.Fatalf("Failed to create volc client: %v", err)
 	}
 
 	// 创建测试目录和文件
-	dirName := generateObjectDir("delete-directory") + "/"
+	dirName := generateVolcDir("delete-directory") + "/"
+	defer cleanupDirectory(t, client, VolcBucketName, dirName)
 	fileNames := make([]string, 2)
 	for i := 0; i < 2; i++ {
 		fileNames[i] = dirName + "file-" + strconv.Itoa(i)

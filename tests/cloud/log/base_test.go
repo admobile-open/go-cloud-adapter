@@ -57,13 +57,35 @@ func TestBaseClientFormatSqlNotFound(t *testing.T) {
 	}
 }
 
-func TestBaseClientWithLimitAndOffset(t *testing.T) {
+func TestBaseClientWithLimit(t *testing.T) {
 	base := &clog.BaseClient{}
 	sql := "select * from log"
 
 	withLimit := base.WithLimit(sql, 20, 100)
-	if withLimit != "select * from log offset 20 limit 100" {
+	if withLimit != "select * from log limit 20, 100" {
 		t.Fatalf("WithLimit mismatch: %q", withLimit)
+	}
+	if got := base.WithLimit(sql, -1, 100); got != sql {
+		t.Fatalf("WithLimit should skip invalid offset, got=%q", got)
+	}
+	if got := base.WithLimit(sql, 20, 0); got != sql {
+		t.Fatalf("WithLimit should skip invalid limit, got=%q", got)
+	}
+}
+
+func TestBaseClientWithOffsetLimit(t *testing.T) {
+	base := &clog.BaseClient{}
+	sql := "select * from log"
+
+	withLimit := base.WithOffsetLimit(sql, 20, 100)
+	if withLimit != "select * from log offset 20 limit 100" {
+		t.Fatalf("WithOffsetLimit mismatch: %q", withLimit)
+	}
+	if got := base.WithOffsetLimit(sql, -1, 100); got != sql {
+		t.Fatalf("WithOffsetLimit should skip invalid offset, got=%q", got)
+	}
+	if got := base.WithOffsetLimit(sql, 20, 0); got != sql {
+		t.Fatalf("WithOffsetLimit should skip invalid limit, got=%q", got)
 	}
 }
 

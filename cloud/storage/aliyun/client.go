@@ -209,9 +209,12 @@ func (c *Client) ReadObjectHead(bucketName, objectName string) (*storage.HeadInf
 	}
 
 	if headResult.Expires != nil && len(*headResult.Expires) > 0 {
-		expire, err := time.Parse("", *headResult.Expires)
+		expire, err := time.Parse(time.RFC1123, *headResult.Expires)
 		if err != nil {
-			return nil, true, err
+			expire, err = time.Parse(time.RFC1123Z, *headResult.Expires)
+			if err != nil {
+				return nil, true, err
+			}
 		}
 		headInfo.Expires = expire
 	}

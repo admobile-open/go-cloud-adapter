@@ -135,7 +135,7 @@ func (c *Client) SelectLogs(sqlName string, formats []any, st int64, et int64, o
 		return nil, errors.New("sql not found")
 	}
 
-	sql = c.WithLimit(sql, offset, limit)
+	sql = c.WithOffsetLimit(sql, offset, limit)
 
 	request := &tls.SearchLogsRequest{
 		TopicID:   c.topicId,

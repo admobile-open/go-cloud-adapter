@@ -27,7 +27,9 @@ func init() {
 	}
 	if LogConsumer != nil {
 		LogConsumer.Init(PrintTransactionLog)
-		LogConsumer.Start()
+		if err := LogConsumer.Start(); err != nil {
+			log.Fatalf("start log consumer failed: %v", err)
+		}
 	}
 }
 

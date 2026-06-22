@@ -40,12 +40,13 @@
 - 云厂商语义不同但可以统一：
   - 两家云都支持 SQL 查询，但“原始检索”和“分析语义”在请求参数、结果字段、完备性判断上不同，拆分后业务侧语义更清晰。
 
-## 5. 为什么需要 `WithLimit` 与 `WithOffset`
+## 5. 为什么需要 `WithLimit` 与 `WithOffsetLimit`
 - 分析查询通常存在“结果分页”诉求，需要稳定地按页获取统计结果。
 - 各云 SDK 都以 SQL 文本作为查询载体，分页控制最终要拼接到 SQL。
-- 将 `offset/limit` 拼装收敛在 `BaseClient`：
-  - 避免每个 provider 重复拼接代码；
-  - 保证业务传入分页参数后，跨云行为一致。
+- 将分页 SQL 拼装收敛在 `BaseClient`，但按云厂商选择官方支持的语法：
+  - 阿里云 SLS 使用 `LIMIT offset, limit`，对应 `WithLimit`；
+  - 火山云 TLS 使用 `OFFSET offset LIMIT limit`，对应 `WithOffsetLimit`。
+- 火山云实际兼容 `LIMIT offset, limit`，但适配层不依赖兼容行为，优先使用官方声明语法。
 
 ## 6. 为什么需要 `RegistSql` 与 `FormatSql`
 - 业务 SQL 不是固定字符串，通常包含动态条件（时间窗、过滤条件、维度等）。

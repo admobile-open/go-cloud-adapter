@@ -21,7 +21,7 @@ type Consumer interface {
 	Store() string
 	Consumer() string
 	ConsumeGroup() string
-	Start()
+	Start() error
 	Close()
 }
 

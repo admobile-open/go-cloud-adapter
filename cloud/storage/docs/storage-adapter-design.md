@@ -62,9 +62,12 @@
 - `DeleteDirectory`
 
 ## 4. 关键实现思路
-- 通过 `meta` 与 `extra` 传递可扩展参数：
+- 通过 `meta` 与类型化 Options/State 传递可扩展参数：
   - `meta`：对象元信息。
-  - `extra`：云厂商扩展参数（如 ACL、StorageClass、checkpoint 等）。
+  - `ObjectOptions`：ACL、StorageClass 等对象操作选项。
+  - `MultipartOptions`：ACL、StorageClass、checkpoint 等分片/断点上传选项。
+  - `AppendObjectState`：火山 TOS append 需要连续传递的 CRC 状态。
+- 底层接口仍保留 `extra map[string]any`，用于兼容已有调用和适配云 SDK 差异；业务侧推荐使用 helper，避免直接拼写 `"acl"`、`"storageClass"`、`"checkpointDir"`、`"checkpointFile"`、`"hashCrc64Ecma"` 等 key。
 - 统一方法签名，屏蔽 SDK 调用差异：
   - OSS 与 TOS 对同一能力的请求结构不同，由适配层完成映射。
 - 目录语义统一：
@@ -86,7 +89,8 @@
 ## 6. 使用示例（业务侧）
 1. 初始化 provider 对应 `Client`。
 2. 调用统一方法完成上传/下载/列举/删除。
-3. 通过 `meta` 处理对象元信息，通过 `extra` 传入云扩展参数。
+3. 通过 `meta` 处理对象元信息，通过 `ObjectOptions` / `MultipartOptions` / `AppendObjectState` 传入云扩展参数。
+4. 追加写入场景优先使用 `AppendObjectFromContentWithOptions` 等接口方法，方法会自动同步 `HashCrc64Ecma`；每条追加写入链路应独立创建 state，不要跨 goroutine 共享。
 
 ## 7. 单元测试策略
 - 方法集覆盖：

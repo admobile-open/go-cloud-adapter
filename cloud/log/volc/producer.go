@@ -6,6 +6,7 @@ import (
 	"syscall"
 
 	"github.com/admobile-open/go-cloud-adapter/cloud"
+	clog "github.com/admobile-open/go-cloud-adapter/cloud/log"
 
 	"github.com/pkg/errors"
 	"github.com/volcengine/volc-sdk-golang/service/tls/pb"
@@ -97,6 +98,10 @@ func (p *Producer) SendLog(ts int64, source string, content map[string]string, e
 	return p.instance.SendLog(shardHash, p.topicId, source, filename, logData, callback)
 }
 
+func (p *Producer) SendLogWithOptions(ts int64, source string, content map[string]string, options *clog.LogSendOptions) error {
+	return p.SendLog(ts, source, content, extraOrNil(clog.BuildLogSendExtra(options)))
+}
+
 func (p *Producer) SendLogs(ts int64, source string, contents []map[string]string, extra map[string]any) error {
 	if len(contents) == 0 {
 		return nil
@@ -138,4 +143,8 @@ func (p *Producer) SendLogs(ts int64, source string, contents []map[string]strin
 	}
 
 	return p.instance.SendLogs(shardHash, p.topicId, source, filename, logDataGroup, callback)
+}
+
+func (p *Producer) SendLogsWithOptions(ts int64, source string, contents []map[string]string, options *clog.LogSendOptions) error {
+	return p.SendLogs(ts, source, contents, extraOrNil(clog.BuildLogSendExtra(options)))
 }

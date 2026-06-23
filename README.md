@@ -85,16 +85,28 @@ go get github.com/admobile-open/go-cloud-adapter
 
 - GetLogs 使用的时候
 1. limit 一定要设置成正数 > 0 , 否则会返回空结果
-2. 不要将extra参数设置成nil 或者 直接在调用时候在参数里直接传 map[string]any{}
-2.1. 因为GetLogs的extra参数要用于存储循环查询的分页标记(阿里云是 offset,火山云是 context)
-2.2. 正确用法是
+2. 推荐使用 `LogQueryState` 和 `GetLogsWithOptions` 管理连续查询状态，不直接手写 `extra map[string]any`
 ```
-extra := map[string]any{}
-result, err := client.GetLogs(sql, st, et, limit, reverse, extra)
+state := log.NewLogQueryState()
+result, err := client.GetLogsWithOptions(sqlName, formats, st, et, limit, reverse, state, &log.LogQueryOptions{
+	PowerSQL: true,
+})
 ```
+3. `LogQueryState` 会自动承载阿里云 `offset` 和火山云 `context`，每条分页查询链路应独立创建，不要跨 goroutine 共享
 
 - SelectLogs：查询分析日志 使用的时候
 1. limit 一定要设置成正数 > 0 , 否则会返回空结果
+2. 如需传入 Topic 或 PowerSQL，推荐使用 `SelectLogsWithOptions`
+
+#### 对象存储
+- ACL、StorageClass、断点续传 checkpoint 等扩展参数推荐使用 `ObjectOptions` / `MultipartOptions`，不要直接手写 `extra map[string]any`
+- 追加写入需要连续 CRC 状态时，推荐使用 `AppendObjectState` 和 `AppendObjectFromContentWithOptions` 等接口方法
+```
+state := storage.NewAppendObjectState()
+position, err := client.AppendObjectFromContentWithOptions(bucket, object, content, position, meta, traffic, state, &storage.ObjectOptions{
+	ACL: storage.ACLPrivate,
+})
+```
 
 ### 阿里云
 ### 火山云

@@ -72,11 +72,21 @@
 1. 初始化 provider 对应 `Client`。
 2. 使用 `RegistSql` 注册查询模板。
 3. 调用：
-   - `GetLogs` 拉取原始日志；
-   - `SelectLogs` 拉取分析结果。
-4. 写入场景使用 `Producer`；订阅场景使用 `Consumer`。
+   - `GetLogsWithOptions` 拉取原始日志并自动维护连续查询状态；
+   - `SelectLogsWithOptions` 拉取分析结果并传入查询选项。
+4. 写入场景优先使用 `Producer.SendLogWithOptions` / `Producer.SendLogsWithOptions`；订阅场景使用 `Consumer`。
 
-## 9. 单测策略
+## 9. 类型化 Options/State
+- 底层接口保留 `extra map[string]any`，用于兼容已有调用和适配云 SDK 差异。
+- 业务侧推荐使用类型化结构，避免直接拼写 `"offset"`、`"context"`、`"power_sql"`、`"topic"`、`"shardHash"`、`"filename"`、`"callback"` 等 key。
+- `LogQueryState` 负责承载原始日志连续查询状态：
+  - 阿里云写回 `offset`；
+  - 火山云写回 `context`。
+- `LogQueryOptions` 负责查询选项，例如 `PowerSQL`、`Topic`。
+- `LogSendOptions` 负责写入选项，例如 `Topic`、`ShardHash`、`Filename`、`Callback`。
+- State 不保证并发安全，每条分页链路应单独创建。
+
+## 10. 单测策略
 - 通用层：覆盖 `Sql`、`BaseClient`、provider 常量判定函数。
 - Provider 层：覆盖可离线验证逻辑：
   - 构造函数参数校验；

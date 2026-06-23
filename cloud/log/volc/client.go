@@ -121,6 +121,13 @@ func (c *Client) GetLogs(sqlName string, formats []any, st int64, et int64, limi
 	return result, err
 }
 
+func (c *Client) GetLogsWithOptions(sqlName string, formats []any, st int64, et int64, limit int64, reverse bool, state *clog.LogQueryState, options *clog.LogQueryOptions) (*clog.LogsResult, error) {
+	extra := clog.BuildLogQueryExtra(state, options)
+	result, err := c.GetLogs(sqlName, formats, st, et, limit, reverse, extraOrNil(extra))
+	state.Apply(extra)
+	return result, err
+}
+
 func (c *Client) SelectLogs(sqlName string, formats []any, st int64, et int64, offset int64, limit int64, extra map[string]any) (*clog.LogsResult, error) {
 	if limit <= 0 {
 		return &clog.LogsResult{
@@ -187,4 +194,15 @@ func (c *Client) SelectLogs(sqlName string, formats []any, st int64, et int64, o
 	}
 
 	return result, err
+}
+
+func (c *Client) SelectLogsWithOptions(sqlName string, formats []any, st int64, et int64, offset int64, limit int64, options *clog.LogQueryOptions) (*clog.LogsResult, error) {
+	return c.SelectLogs(sqlName, formats, st, et, offset, limit, extraOrNil(clog.BuildLogQueryExtra(nil, options)))
+}
+
+func extraOrNil(extra map[string]any) map[string]any {
+	if len(extra) == 0 {
+		return nil
+	}
+	return extra
 }

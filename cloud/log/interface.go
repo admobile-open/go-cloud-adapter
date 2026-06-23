@@ -11,6 +11,8 @@ type Producer interface {
 	Close(ms int64)
 	SendLog(ts int64, source string, content map[string]string, extra map[string]any) error
 	SendLogs(ts int64, source string, contents []map[string]string, extra map[string]any) error
+	SendLogWithOptions(ts int64, source string, content map[string]string, options *LogSendOptions) error
+	SendLogsWithOptions(ts int64, source string, contents []map[string]string, options *LogSendOptions) error
 }
 
 // 日志消费者接口
@@ -34,6 +36,8 @@ type Client interface {
 	FormatSql(name string, formats []any) (string, bool)                                                                                // 格式化sql模版
 	GetLogs(sqlName string, formats []any, st int64, et int64, limit int64, reverse bool, extra map[string]any) (*LogsResult, error)    // 查询原始日志
 	SelectLogs(sqlName string, formats []any, st int64, et int64, offset int64, limit int64, extra map[string]any) (*LogsResult, error) // 查询分析日志
+	GetLogsWithOptions(sqlName string, formats []any, st int64, et int64, limit int64, reverse bool, state *LogQueryState, options *LogQueryOptions) (*LogsResult, error)
+	SelectLogsWithOptions(sqlName string, formats []any, st int64, et int64, offset int64, limit int64, options *LogQueryOptions) (*LogsResult, error)
 }
 
 type Sql struct {

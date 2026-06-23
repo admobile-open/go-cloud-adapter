@@ -7,6 +7,7 @@ import (
 	"syscall"
 
 	"github.com/admobile-open/go-cloud-adapter/cloud"
+	clog "github.com/admobile-open/go-cloud-adapter/cloud/log"
 
 	sls "github.com/aliyun/aliyun-log-go-sdk"
 	"github.com/aliyun/aliyun-log-go-sdk/producer"
@@ -91,6 +92,10 @@ func (p *Producer) SendLog(ts int64, source string, content map[string]string, e
 	return p.instance.SendLog(p.project, p.logstore, topic, source, logData)
 }
 
+func (p *Producer) SendLogWithOptions(ts int64, source string, content map[string]string, options *clog.LogSendOptions) error {
+	return p.SendLog(ts, source, content, extraOrNil(clog.BuildLogSendExtra(options)))
+}
+
 func (p *Producer) SendLogs(ts int64, source string, contents []map[string]string, extra map[string]any) error {
 	if len(contents) == 0 {
 		return nil
@@ -114,4 +119,8 @@ func (p *Producer) SendLogs(ts int64, source string, contents []map[string]strin
 		return nil
 	}
 	return p.instance.SendLogList(p.project, p.logstore, topic, source, logDatas)
+}
+
+func (p *Producer) SendLogsWithOptions(ts int64, source string, contents []map[string]string, options *clog.LogSendOptions) error {
+	return p.SendLogs(ts, source, contents, extraOrNil(clog.BuildLogSendExtra(options)))
 }

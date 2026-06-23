@@ -1,5 +1,38 @@
 # 变更日志
 
+## v0.2.5-alpha - 2026-06-23
+
+记录时间：2026-06-23 Asia/Shanghai
+
+### 变更
+
+- 日志 `Producer` / `Client` 接口新增 typed options/state 方法：`SendLogWithOptions`、`SendLogsWithOptions`、`GetLogsWithOptions`、`SelectLogsWithOptions`。
+- 存储 `Client` 接口新增 Put / Append / Multipart / Copy / MkIfNx 的 `WithOptions` 方法。
+- 新增 `LogQueryState`、`LogQueryOptions`、`LogSendOptions`、`ObjectOptions`、`MultipartOptions`、`AppendObjectState`，用于收敛原 `extra map[string]any` 中的字符串 key。
+- `extra map[string]any` 仍保留为兼容入口，但业务侧推荐使用 typed options/state 接口方法。
+
+### 测试
+
+- 新增日志 typed options/state 单测，覆盖 extra 构建、查询状态回写、发送选项透传。
+- 新增存储 typed options/state 单测，覆盖对象选项、分片选项、append CRC 状态回写。
+- 新增接口方法覆盖测试，确认阿里云和火山云实现都满足扩展后的接口方法集。
+
+### 文档
+
+- README 和日志/存储设计文档更新为接口方法示例。
+- 不再推荐包级 helper 或业务侧手写 `map[string]any` 作为常规用法。
+
+### 验证
+
+- `go test ./tests/cloud/log -count=1 -v`
+- `go test ./tests/cloud/storage -run 'Provider|Offline|Method|Nil|Credentials|Options|State|Helpers' -count=1 -v`
+- `go test ./... -count=1 -timeout=15m`
+
+### 注意事项
+
+- 这是兼容增强，但扩展了公开接口方法集；外部如果自行实现 `cloud/log.Client`、`cloud/log.Producer` 或 `cloud/storage.Client`，升级到 `v0.2.5-alpha` 后需要补齐新增方法。
+- 旧 `extra` 方法仍可用，适合作为兼容或高级扩展入口。
+
 ## v0.2.4-alpha - 2026-06-22
 
 记录时间：2026-06-22 Asia/Shanghai

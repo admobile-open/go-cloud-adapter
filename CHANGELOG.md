@@ -1,5 +1,17 @@
 # 变更日志
 
+## Unreleased - 2026-08-04
+
+记录时间：2026-08-04 Asia/Shanghai
+
+### 修复
+
+- 阿里云 OSS 客户端初始化时透传 `Config.Endpoint` 到 SDK，支持显式使用公网、内网、自定义域名等 OSS 访问节点。
+
+### 验证
+
+- `go test ./tests/cloud/storage -run TestAliyunClientUsesConfiguredEndpoint -v`
+
 ## v0.2.5-alpha - 2026-06-23
 
 记录时间：2026-06-23 Asia/Shanghai

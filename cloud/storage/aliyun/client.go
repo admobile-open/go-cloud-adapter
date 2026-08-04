@@ -24,7 +24,7 @@ type Client struct {
 func NewClient(conf *Config) (*Client, error) {
 	cfg := oss.LoadDefaultConfig().
 		WithCredentialsProvider(NewCredentials(conf)).
-		WithRegion(conf.Region)
+		WithRegion(conf.Region).WithEndpoint(conf.Endpoint)
 	client := &Client{}
 	client.instance = oss.NewClient(cfg)
 	return client, nil

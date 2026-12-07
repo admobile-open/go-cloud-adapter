@@ -1,6 +1,7 @@
 package transaction
 
 import (
+	"context"
 	"encoding/json"
 	"time"
 
@@ -24,6 +25,6 @@ func NewTransactionRecordObjectKeyFromName(name string) string {
 func WriteTransactionRecord(transaction *model.Transaction) error {
 	byts, _ := json.Marshal(transaction)
 	objectKey := NewTransactionRecordObjectKey()
-	_, err := Client.AppendObjectFromContent(GetBucket(), objectKey, string(byts)+"\n", -1, nil, 1024*512, nil)
+	_, err := Client.AppendObjectFromContent(context.Background(), GetBucket(), objectKey, string(byts)+"\n", -1, nil, 1024*512, nil)
 	return err
 }

@@ -34,7 +34,7 @@ func (c *Client) Provider() string {
 	return cloud.AliyunProvider()
 }
 
-func (c *Client) PutObjectFromFile(bucketName, objectName, filePath string, meta map[string]string, traffic int64, extra map[string]any) error {
+func (c *Client) PutObjectFromFile(ctx context.Context, bucketName, objectName, filePath string, meta map[string]string, traffic int64, extra map[string]any) error {
 	request := &oss.PutObjectRequest{
 		Bucket:       oss.Ptr(bucketName),
 		Key:          oss.Ptr(objectName),
@@ -52,11 +52,11 @@ func (c *Client) PutObjectFromFile(bucketName, objectName, filePath string, meta
 		}
 	}
 
-	_, err := c.instance.PutObjectFromFile(context.TODO(), request, filePath)
+	_, err := c.instance.PutObjectFromFile(ctx, request, filePath)
 	return err
 }
 
-func (c *Client) PutObjectFromContent(bucketName, objectName, content string, meta map[string]string, traffic int64, extra map[string]any) error {
+func (c *Client) PutObjectFromContent(ctx context.Context, bucketName, objectName, content string, meta map[string]string, traffic int64, extra map[string]any) error {
 	request := &oss.PutObjectRequest{
 		Bucket:       oss.Ptr(bucketName),
 		Key:          oss.Ptr(objectName),
@@ -75,11 +75,11 @@ func (c *Client) PutObjectFromContent(bucketName, objectName, content string, me
 	}
 
 	request.Body = strings.NewReader(content)
-	_, err := c.instance.PutObject(context.TODO(), request)
+	_, err := c.instance.PutObject(ctx, request)
 	return err
 }
 
-func (c *Client) PutObjectFromBytes(bucketName, objectName string, content []byte, meta map[string]string, traffic int64, extra map[string]any) error {
+func (c *Client) PutObjectFromBytes(ctx context.Context, bucketName, objectName string, content []byte, meta map[string]string, traffic int64, extra map[string]any) error {
 	request := &oss.PutObjectRequest{
 		Bucket:       oss.Ptr(bucketName),
 		Key:          oss.Ptr(objectName),
@@ -98,11 +98,11 @@ func (c *Client) PutObjectFromBytes(bucketName, objectName string, content []byt
 	}
 
 	request.Body = bytes.NewReader(content)
-	_, err := c.instance.PutObject(context.TODO(), request)
+	_, err := c.instance.PutObject(ctx, request)
 	return err
 }
 
-func (c *Client) PutObjectFromReader(bucketName, objectName string, reader io.Reader, meta map[string]string, traffic int64, extra map[string]any) error {
+func (c *Client) PutObjectFromReader(ctx context.Context, bucketName, objectName string, reader io.Reader, meta map[string]string, traffic int64, extra map[string]any) error {
 	request := &oss.PutObjectRequest{
 		Bucket:       oss.Ptr(bucketName),
 		Key:          oss.Ptr(objectName),
@@ -121,11 +121,11 @@ func (c *Client) PutObjectFromReader(bucketName, objectName string, reader io.Re
 	}
 
 	request.Body = reader
-	_, err := c.instance.PutObject(context.TODO(), request)
+	_, err := c.instance.PutObject(ctx, request)
 	return err
 }
 
-func (c *Client) ReadObjectSelfMetas(bucketName, objectName string) (map[string]string, bool, error) {
+func (c *Client) ReadObjectSelfMetas(ctx context.Context, bucketName, objectName string) (map[string]string, bool, error) {
 	// 创建HeadObject请求
 	headRequest := &oss.HeadObjectRequest{
 		Bucket: oss.Ptr(bucketName),
@@ -133,7 +133,7 @@ func (c *Client) ReadObjectSelfMetas(bucketName, objectName string) (map[string]
 	}
 
 	// 执行HeadObject请求并处理结果
-	headResult, err := c.instance.HeadObject(context.TODO(), headRequest)
+	headResult, err := c.instance.HeadObject(ctx, headRequest)
 	if err != nil {
 		var serverErr *oss.ServiceError
 		if errors.As(err, &serverErr) {
@@ -148,7 +148,7 @@ func (c *Client) ReadObjectSelfMetas(bucketName, objectName string) (map[string]
 	return headResult.Metadata, true, nil
 }
 
-func (c *Client) ReadObjectPosition(bucketName, objectName string) (int64, bool, error) {
+func (c *Client) ReadObjectPosition(ctx context.Context, bucketName, objectName string) (int64, bool, error) {
 	// 创建HeadObject请求
 	headRequest := &oss.HeadObjectRequest{
 		Bucket: oss.Ptr(bucketName),
@@ -156,7 +156,7 @@ func (c *Client) ReadObjectPosition(bucketName, objectName string) (int64, bool,
 	}
 
 	// 执行HeadObject请求并处理结果
-	headResult, err := c.instance.HeadObject(context.TODO(), headRequest)
+	headResult, err := c.instance.HeadObject(ctx, headRequest)
 	if err != nil {
 		var serverErr *oss.ServiceError
 		if errors.As(err, &serverErr) {
@@ -171,7 +171,7 @@ func (c *Client) ReadObjectPosition(bucketName, objectName string) (int64, bool,
 	return headResult.ContentLength, true, nil
 }
 
-func (c *Client) ReadObjectHead(bucketName, objectName string) (*storage.HeadInfo, bool, error) {
+func (c *Client) ReadObjectHead(ctx context.Context, bucketName, objectName string) (*storage.HeadInfo, bool, error) {
 	// 创建HeadObject请求
 	headRequest := &oss.HeadObjectRequest{
 		Bucket: oss.Ptr(bucketName),
@@ -179,7 +179,7 @@ func (c *Client) ReadObjectHead(bucketName, objectName string) (*storage.HeadInf
 	}
 
 	// 执行HeadObject请求并处理结果
-	headResult, err := c.instance.HeadObject(context.TODO(), headRequest)
+	headResult, err := c.instance.HeadObject(ctx, headRequest)
 	if err != nil {
 		var serverErr *oss.ServiceError
 		if errors.As(err, &serverErr) {
@@ -222,7 +222,7 @@ func (c *Client) ReadObjectHead(bucketName, objectName string) (*storage.HeadInf
 	return headInfo, true, nil
 }
 
-func (c *Client) AppendObjectFromFile(bucketName, objectName string, filePath string, position int64, meta map[string]string, traffic int64, extra map[string]any) (int64, error) {
+func (c *Client) AppendObjectFromFile(ctx context.Context, bucketName, objectName string, filePath string, position int64, meta map[string]string, traffic int64, extra map[string]any) (int64, error) {
 	// 打开本地文件
 	file, err := os.Open(filePath)
 	if err != nil {
@@ -232,7 +232,7 @@ func (c *Client) AppendObjectFromFile(bucketName, objectName string, filePath st
 
 	// 获取位置信息
 	if position < 0 {
-		_position, has, err := c.ReadObjectPosition(bucketName, objectName)
+		_position, has, err := c.ReadObjectPosition(ctx, bucketName, objectName)
 		if err != nil {
 			return 0, err
 		}
@@ -262,17 +262,17 @@ func (c *Client) AppendObjectFromFile(bucketName, objectName string, filePath st
 		}
 	}
 
-	resp, err := c.instance.AppendObject(context.TODO(), request)
+	resp, err := c.instance.AppendObject(ctx, request)
 	if err != nil {
 		return 0, err
 	}
 	return resp.NextPosition, nil
 }
 
-func (c *Client) AppendObjectFromContent(bucketName, objectName string, content string, position int64, meta map[string]string, traffic int64, extra map[string]any) (int64, error) {
+func (c *Client) AppendObjectFromContent(ctx context.Context, bucketName, objectName string, content string, position int64, meta map[string]string, traffic int64, extra map[string]any) (int64, error) {
 	// 获取位置信息
 	if position < 0 {
-		_position, has, err := c.ReadObjectPosition(bucketName, objectName)
+		_position, has, err := c.ReadObjectPosition(ctx, bucketName, objectName)
 		if err != nil {
 			return 0, err
 		}
@@ -302,7 +302,7 @@ func (c *Client) AppendObjectFromContent(bucketName, objectName string, content 
 	}
 
 	request.Body = strings.NewReader(content)
-	resp, err := c.instance.AppendObject(context.TODO(), request)
+	resp, err := c.instance.AppendObject(ctx, request)
 	if err != nil {
 		return 0, err
 	}
@@ -310,10 +310,10 @@ func (c *Client) AppendObjectFromContent(bucketName, objectName string, content 
 	return resp.NextPosition, nil
 }
 
-func (c *Client) AppendObjectFromBytes(bucketName, objectName string, content []byte, position int64, meta map[string]string, traffic int64, extra map[string]any) (int64, error) {
+func (c *Client) AppendObjectFromBytes(ctx context.Context, bucketName, objectName string, content []byte, position int64, meta map[string]string, traffic int64, extra map[string]any) (int64, error) {
 	// 获取位置信息
 	if position < 0 {
-		_position, has, err := c.ReadObjectPosition(bucketName, objectName)
+		_position, has, err := c.ReadObjectPosition(ctx, bucketName, objectName)
 		if err != nil {
 			return 0, err
 		}
@@ -343,17 +343,17 @@ func (c *Client) AppendObjectFromBytes(bucketName, objectName string, content []
 	}
 
 	request.Body = bytes.NewReader(content)
-	resp, err := c.instance.AppendObject(context.TODO(), request)
+	resp, err := c.instance.AppendObject(ctx, request)
 	if err != nil {
 		return 0, err
 	}
 	return resp.NextPosition, nil
 }
 
-func (c *Client) AppendObjectFromReader(bucketName, objectName string, reader io.Reader, position int64, meta map[string]string, traffic int64, extra map[string]any) (int64, error) {
+func (c *Client) AppendObjectFromReader(ctx context.Context, bucketName, objectName string, reader io.Reader, position int64, meta map[string]string, traffic int64, extra map[string]any) (int64, error) {
 	// 获取位置信息
 	if position < 0 {
-		_position, has, err := c.ReadObjectPosition(bucketName, objectName)
+		_position, has, err := c.ReadObjectPosition(ctx, bucketName, objectName)
 		if err != nil {
 			return 0, err
 		}
@@ -383,14 +383,14 @@ func (c *Client) AppendObjectFromReader(bucketName, objectName string, reader io
 	}
 
 	request.Body = reader
-	resp, err := c.instance.AppendObject(context.TODO(), request)
+	resp, err := c.instance.AppendObject(ctx, request)
 	if err != nil {
 		return 0, err
 	}
 	return resp.NextPosition, nil
 }
 
-func (c *Client) UploadFileMultipart(bucketName, objectName, filePath string, partSize int64, meta map[string]string, traffic int64, extra map[string]any) error {
+func (c *Client) UploadFileMultipart(ctx context.Context, bucketName, objectName, filePath string, partSize int64, meta map[string]string, traffic int64, extra map[string]any) error {
 	file, err := os.Open(filePath)
 	if err != nil {
 		return err
@@ -414,7 +414,7 @@ func (c *Client) UploadFileMultipart(bucketName, objectName, filePath string, pa
 		}
 	}
 
-	initResult, err := c.instance.InitiateMultipartUpload(context.TODO(), initReq)
+	initResult, err := c.instance.InitiateMultipartUpload(ctx, initReq)
 	if err != nil {
 		return err
 	}
@@ -437,7 +437,7 @@ func (c *Client) UploadFileMultipart(bucketName, objectName, filePath string, pa
 			return err
 		}
 
-		partResult, err := c.instance.UploadPart(context.TODO(), &oss.UploadPartRequest{
+		partResult, err := c.instance.UploadPart(ctx, &oss.UploadPartRequest{
 			Bucket:        oss.Ptr(bucketName),
 			Key:           oss.Ptr(objectName),
 			UploadId:      initResult.UploadId,
@@ -472,11 +472,11 @@ func (c *Client) UploadFileMultipart(bucketName, objectName, filePath string, pa
 		}
 	}
 
-	_, err = c.instance.CompleteMultipartUpload(context.TODO(), completeReq)
+	_, err = c.instance.CompleteMultipartUpload(ctx, completeReq)
 	return err
 }
 
-func (c *Client) UploadFileBreakpoint(bucketName, objectName, filePath string, partSize int64, taskNum int, meta map[string]string, traffic int64, extra map[string]any) error {
+func (c *Client) UploadFileBreakpoint(ctx context.Context, bucketName, objectName, filePath string, partSize int64, taskNum int, meta map[string]string, traffic int64, extra map[string]any) error {
 	// 修正分片大小
 	if partSize < 1024*100 {
 		partSize = 1024 * 100
@@ -515,35 +515,35 @@ func (c *Client) UploadFileBreakpoint(bucketName, objectName, filePath string, p
 		}
 	}
 
-	_, err := uploader.UploadFile(context.TODO(), request, filePath)
+	_, err := uploader.UploadFile(ctx, request, filePath)
 	return err
 }
 
-func (c *Client) GetObjectToFile(bucketName, objectName, filePath string, traffic int64, extra map[string]any) error {
+func (c *Client) GetObjectToFile(ctx context.Context, bucketName, objectName, filePath string, traffic int64, extra map[string]any) error {
 	request := &oss.GetObjectRequest{
 		Bucket:       oss.Ptr(bucketName),
 		Key:          oss.Ptr(objectName),
 		TrafficLimit: traffic,
 	}
-	_, err := c.instance.GetObjectToFile(context.TODO(), request, filePath)
+	_, err := c.instance.GetObjectToFile(ctx, request, filePath)
 	return err
 }
 
-func (c *Client) GetObjectContent(bucketName, objectName string, traffic int64, extra map[string]any) (string, error) {
-	content, err := c.GetObjectBytes(bucketName, objectName, traffic, extra)
+func (c *Client) GetObjectContent(ctx context.Context, bucketName, objectName string, traffic int64, extra map[string]any) (string, error) {
+	content, err := c.GetObjectBytes(ctx, bucketName, objectName, traffic, extra)
 	if err != nil {
 		return "", err
 	}
 	return string(content), nil
 }
 
-func (c *Client) GetObjectBytes(bucketName, objectName string, traffic int64, extra map[string]any) ([]byte, error) {
+func (c *Client) GetObjectBytes(ctx context.Context, bucketName, objectName string, traffic int64, extra map[string]any) ([]byte, error) {
 	request := &oss.GetObjectRequest{
 		Bucket:       oss.Ptr(bucketName),
 		Key:          oss.Ptr(objectName),
 		TrafficLimit: traffic,
 	}
-	result, err := c.instance.GetObject(context.TODO(), request)
+	result, err := c.instance.GetObject(ctx, request)
 	if err != nil {
 		return nil, err
 	}
@@ -551,14 +551,14 @@ func (c *Client) GetObjectBytes(bucketName, objectName string, traffic int64, ex
 	return io.ReadAll(result.Body)
 }
 
-func (c *Client) GetObjectBytesRange(bucketName, objectName string, start, end int64, traffic int64, extra map[string]any) ([]byte, error) {
+func (c *Client) GetObjectBytesRange(ctx context.Context, bucketName, objectName string, start, end int64, traffic int64, extra map[string]any) ([]byte, error) {
 	request := &oss.GetObjectRequest{
 		Bucket:       oss.Ptr(bucketName),
 		Key:          oss.Ptr(objectName),
 		Range:        oss.Ptr(fmt.Sprintf("bytes=%d-%d", start, end)),
 		TrafficLimit: traffic,
 	}
-	result, err := c.instance.GetObject(context.TODO(), request)
+	result, err := c.instance.GetObject(ctx, request)
 	if err != nil {
 		return nil, err
 	}
@@ -566,13 +566,13 @@ func (c *Client) GetObjectBytesRange(bucketName, objectName string, start, end i
 	return io.ReadAll(result.Body)
 }
 
-func (c *Client) GetObjectToWriter(bucketName, objectName string, writer io.Writer, traffic int64, extra map[string]any) error {
+func (c *Client) GetObjectToWriter(ctx context.Context, bucketName, objectName string, writer io.Writer, traffic int64, extra map[string]any) error {
 	request := &oss.GetObjectRequest{
 		Bucket:       oss.Ptr(bucketName),
 		Key:          oss.Ptr(objectName),
 		TrafficLimit: traffic,
 	}
-	result, err := c.instance.GetObject(context.TODO(), request)
+	result, err := c.instance.GetObject(ctx, request)
 	if err != nil {
 		return err
 	}
@@ -582,12 +582,26 @@ func (c *Client) GetObjectToWriter(bucketName, objectName string, writer io.Writ
 	return err
 }
 
-func (c *Client) CheckObjectExist(bucketName, objectName string) (bool, error) {
+// GetObjectPresignedURL 使用 OSS 的 GetObject 预签名能力生成对象下载链接。
+// 上游业务通常在需要把私有对象交给浏览器或外部服务下载时调用此方法，返回的链接可直接使用 HTTP GET 请求；签名生成失败时返回错误。
+func (c *Client) GetObjectPresignedURL(ctx context.Context, bucketName, objectName string, expires time.Duration) (string, error) {
+	request := &oss.GetObjectRequest{
+		Bucket: oss.Ptr(bucketName),
+		Key:    oss.Ptr(objectName),
+	}
+	result, err := c.instance.Presign(ctx, request, oss.PresignExpires(expires))
+	if err != nil {
+		return "", err
+	}
+	return result.URL, nil
+}
+
+func (c *Client) CheckObjectExist(ctx context.Context, bucketName, objectName string) (bool, error) {
 	request := &oss.HeadObjectRequest{
 		Bucket: oss.Ptr(bucketName),
 		Key:    oss.Ptr(objectName),
 	}
-	_, err := c.instance.HeadObject(context.TODO(), request)
+	_, err := c.instance.HeadObject(ctx, request)
 	if err != nil {
 		var serverErr *oss.ServiceError
 		if errors.As(err, &serverErr) {
@@ -600,7 +614,7 @@ func (c *Client) CheckObjectExist(bucketName, objectName string) (bool, error) {
 	return true, nil
 }
 
-func (c *Client) ListObjects(bucketName string, prefix string, suffix string, after string, limit int32, perPage int32) ([]string, error) {
+func (c *Client) ListObjects(ctx context.Context, bucketName string, prefix string, suffix string, after string, limit int32, perPage int32) ([]string, error) {
 	pageSize := perPage
 	if pageSize <= 0 {
 		pageSize = 1000
@@ -621,7 +635,7 @@ func (c *Client) ListObjects(bucketName string, prefix string, suffix string, af
 	seen := make(map[string]struct{})
 	p := c.instance.NewListObjectsV2Paginator(request)
 	for p.HasNext() {
-		page, err := p.NextPage(context.TODO())
+		page, err := p.NextPage(ctx)
 		if err != nil {
 			return nil, err
 		}
@@ -657,7 +671,7 @@ func (c *Client) ListObjects(bucketName string, prefix string, suffix string, af
 	return out, nil
 }
 
-func (c *Client) ListObjectFiles(bucketName string, prefix string, suffix string, after string, limit int32, perPage int32) ([]string, error) {
+func (c *Client) ListObjectFiles(ctx context.Context, bucketName string, prefix string, suffix string, after string, limit int32, perPage int32) ([]string, error) {
 	pageSize := perPage
 	if pageSize <= 0 {
 		pageSize = 1000
@@ -678,7 +692,7 @@ func (c *Client) ListObjectFiles(bucketName string, prefix string, suffix string
 	seen := make(map[string]struct{})
 	p := c.instance.NewListObjectsV2Paginator(request)
 	for p.HasNext() {
-		page, err := p.NextPage(context.TODO())
+		page, err := p.NextPage(ctx)
 		if err != nil {
 			return nil, err
 		}
@@ -700,7 +714,7 @@ func (c *Client) ListObjectFiles(bucketName string, prefix string, suffix string
 	return out, nil
 }
 
-func (c *Client) ListObjectDirectories(bucketName string, prefix string, suffix string, after string, limit int32, perPage int32) ([]string, error) {
+func (c *Client) ListObjectDirectories(ctx context.Context, bucketName string, prefix string, suffix string, after string, limit int32, perPage int32) ([]string, error) {
 	if suffix != "" && !strings.HasSuffix(suffix, "/") {
 		suffix += "/"
 	}
@@ -726,7 +740,7 @@ func (c *Client) ListObjectDirectories(bucketName string, prefix string, suffix 
 	seen := make(map[string]struct{})
 	p := c.instance.NewListObjectsV2Paginator(request)
 	for p.HasNext() {
-		page, err := p.NextPage(context.TODO())
+		page, err := p.NextPage(ctx)
 		if err != nil {
 			return nil, err
 		}
@@ -748,8 +762,8 @@ func (c *Client) ListObjectDirectories(bucketName string, prefix string, suffix 
 	return out, nil
 }
 
-func (c *Client) CopyObject(sourceBucketName, sourceObject, destBucketName, destObject string, meta map[string]string, traffic int64, extra map[string]any) error {
-	oldMeta, _, err := c.ReadObjectSelfMetas(sourceBucketName, sourceObject)
+func (c *Client) CopyObject(ctx context.Context, sourceBucketName, sourceObject, destBucketName, destObject string, meta map[string]string, traffic int64, extra map[string]any) error {
+	oldMeta, _, err := c.ReadObjectSelfMetas(ctx, sourceBucketName, sourceObject)
 	if err != nil {
 		return err
 	}
@@ -782,13 +796,13 @@ func (c *Client) CopyObject(sourceBucketName, sourceObject, destBucketName, dest
 		}
 	}
 
-	_, err = c.instance.CopyObject(context.TODO(), request)
+	_, err = c.instance.CopyObject(ctx, request)
 	return err
 }
 
-func (c *Client) MkIfNxObject(bucketName, objectName string, meta map[string]string, extra map[string]any) (bool, error) {
+func (c *Client) MkIfNxObject(ctx context.Context, bucketName, objectName string, meta map[string]string, extra map[string]any) (bool, error) {
 	// 检查对象是否存在
-	exist, err := c.CheckObjectExist(bucketName, objectName)
+	exist, err := c.CheckObjectExist(ctx, bucketName, objectName)
 	if err != nil {
 		return false, err
 	}
@@ -817,7 +831,7 @@ func (c *Client) MkIfNxObject(bucketName, objectName string, meta map[string]str
 		}
 	}
 
-	_, err = c.instance.PutObject(context.TODO(), request)
+	_, err = c.instance.PutObject(ctx, request)
 	if err != nil {
 		if serviceErr, ok := err.(*oss.ServiceError); ok && serviceErr.StatusCode == http.StatusPreconditionFailed {
 			return false, nil
@@ -827,9 +841,9 @@ func (c *Client) MkIfNxObject(bucketName, objectName string, meta map[string]str
 	return true, nil
 }
 
-func (c *Client) MkIfNxAppendableObject(bucketName, objectName string, meta map[string]string, extra map[string]any) (bool, error) {
+func (c *Client) MkIfNxAppendableObject(ctx context.Context, bucketName, objectName string, meta map[string]string, extra map[string]any) (bool, error) {
 	// 检查对象是否存在
-	exist, err := c.CheckObjectExist(bucketName, objectName)
+	exist, err := c.CheckObjectExist(ctx, bucketName, objectName)
 	if err != nil {
 		return false, err
 	}
@@ -860,7 +874,7 @@ func (c *Client) MkIfNxAppendableObject(bucketName, objectName string, meta map[
 		}
 	}
 
-	_, err = c.instance.AppendObject(context.TODO(), request)
+	_, err = c.instance.AppendObject(ctx, request)
 	if err != nil {
 		if serviceErr, ok := err.(*oss.ServiceError); ok && serviceErr.StatusCode == http.StatusPreconditionFailed {
 			return false, nil
@@ -870,13 +884,13 @@ func (c *Client) MkIfNxAppendableObject(bucketName, objectName string, meta map[
 	return true, nil
 }
 
-func (c *Client) UpdateObjectMetas(bucketName, objectName string, meta map[string]string) error {
+func (c *Client) UpdateObjectMetas(ctx context.Context, bucketName, objectName string, meta map[string]string) error {
 	if meta == nil {
 		meta = make(map[string]string)
 	}
 
 	metaDirective := "REPLACE"
-	_, err := c.instance.CopyObject(context.TODO(), &oss.CopyObjectRequest{
+	_, err := c.instance.CopyObject(ctx, &oss.CopyObjectRequest{
 		SourceBucket:      oss.Ptr(bucketName),
 		SourceKey:         oss.Ptr(objectName),
 		Bucket:            oss.Ptr(bucketName),
@@ -887,8 +901,8 @@ func (c *Client) UpdateObjectMetas(bucketName, objectName string, meta map[strin
 	return err
 }
 
-func (c *Client) SetObjectNxMeta(bucketName, objectName string, field, val string, except map[string]string, abs bool) (bool, map[string]string, error) {
-	meta, _, err := c.ReadObjectSelfMetas(bucketName, objectName)
+func (c *Client) SetObjectNxMeta(ctx context.Context, bucketName, objectName string, field, val string, except map[string]string, abs bool) (bool, map[string]string, error) {
+	meta, _, err := c.ReadObjectSelfMetas(ctx, bucketName, objectName)
 	if err != nil {
 		return false, nil, err
 	}
@@ -909,11 +923,11 @@ func (c *Client) SetObjectNxMeta(bucketName, objectName string, field, val strin
 	}
 
 	meta[field] = val
-	if err = c.CopyObject(bucketName, objectName, bucketName, objectName, meta, 0, nil); err != nil {
+	if err = c.CopyObject(ctx, bucketName, objectName, bucketName, objectName, meta, 0, nil); err != nil {
 		return false, nil, err
 	}
 
-	resultMeta, _, err := c.ReadObjectSelfMetas(bucketName, objectName)
+	resultMeta, _, err := c.ReadObjectSelfMetas(ctx, bucketName, objectName)
 	if err != nil {
 		return false, nil, err
 	}
@@ -923,16 +937,16 @@ func (c *Client) SetObjectNxMeta(bucketName, objectName string, field, val strin
 	return resultMeta[field] == val, resultMeta, nil
 }
 
-func (c *Client) DeleteObject(bucketName, objectName string) error {
+func (c *Client) DeleteObject(ctx context.Context, bucketName, objectName string) error {
 	request := &oss.DeleteObjectRequest{
 		Bucket: oss.Ptr(bucketName),
 		Key:    oss.Ptr(objectName),
 	}
-	_, err := c.instance.DeleteObject(context.TODO(), request)
+	_, err := c.instance.DeleteObject(ctx, request)
 	return err
 }
 
-func (c *Client) DeleteObjects(bucketName string, objectNames []string) error {
+func (c *Client) DeleteObjects(ctx context.Context, bucketName string, objectNames []string) error {
 	if len(objectNames) == 0 {
 		return nil
 	}
@@ -956,33 +970,33 @@ func (c *Client) DeleteObjects(bucketName string, objectNames []string) error {
 			Objects: objects,
 		},
 	}
-	_, err := c.instance.DeleteMultipleObjects(context.TODO(), request)
+	_, err := c.instance.DeleteMultipleObjects(ctx, request)
 	return err
 }
 
-func (c *Client) DeleteObjectsFromDirectory(bucketName, directoryName string) error {
+func (c *Client) DeleteObjectsFromDirectory(ctx context.Context, bucketName, directoryName string) error {
 	dirKey := directoryName
 	if dirKey != "" && !strings.HasSuffix(dirKey, "/") {
 		dirKey += "/"
 	}
 
-	files, err := c.ListObjectFiles(bucketName, dirKey, "", "", 0, 1000)
+	files, err := c.ListObjectFiles(ctx, bucketName, dirKey, "", "", 0, 1000)
 	if err != nil {
 		return err
 	}
-	if err = c.DeleteObjects(bucketName, files); err != nil {
+	if err = c.DeleteObjects(ctx, bucketName, files); err != nil {
 		return err
 	}
 	return nil
 }
 
-func (c *Client) DeleteDirectory(bucketName, directoryName string, clearFile bool) (bool, error) {
+func (c *Client) DeleteDirectory(ctx context.Context, bucketName, directoryName string, clearFile bool) (bool, error) {
 	dirKey := directoryName
 	if dirKey != "" && !strings.HasSuffix(dirKey, "/") {
 		dirKey += "/"
 	}
 
-	files, err := c.ListObjectFiles(bucketName, dirKey, "", "", 0, 1000)
+	files, err := c.ListObjectFiles(ctx, bucketName, dirKey, "", "", 0, 1000)
 	if err != nil {
 		return false, err
 	}
@@ -991,13 +1005,13 @@ func (c *Client) DeleteDirectory(bucketName, directoryName string, clearFile boo
 		return false, nil
 	}
 	if clearFile {
-		err = c.DeleteObjectsFromDirectory(bucketName, dirKey)
+		err = c.DeleteObjectsFromDirectory(ctx, bucketName, dirKey)
 		if err != nil {
 			return false, err
 		}
 	}
 	if dirKey != "" {
-		c.DeleteObject(bucketName, dirKey)
+		c.DeleteObject(ctx, bucketName, dirKey)
 	}
 	return true, nil
 }

@@ -1,6 +1,7 @@
 package transaction
 
 import (
+	"context"
 	"encoding/json"
 	"log"
 	"strings"
@@ -12,7 +13,7 @@ func ReadTransactionRecord(ymdh string) ([]model.Transaction, error) {
 	transactions := []model.Transaction{}
 	objectKey := NewTransactionRecordObjectKeyFromName(ymdh)
 	log.Printf("reading transaction record from object key: %s \n", objectKey)
-	content, err := Client.GetObjectContent(GetBucket(), objectKey, 0, nil)
+	content, err := Client.GetObjectContent(context.Background(), GetBucket(), objectKey, 0, nil)
 	if err != nil {
 		return nil, err
 	}

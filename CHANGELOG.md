@@ -1,6 +1,92 @@
 # 变更日志
 
-## Unreleased - 2026-08-04
+## v0.3.0 - 2026-12-07
+
+记录时间：2026-12-07 Asia/Shanghai
+
+### 变更
+
+- 对象存储 `cloud/storage.Client` 的所有云端操作方法新增首个参数 `ctx context.Context`，覆盖上传、追加上传、分片上传、对象读取、元数据操作、列表、复制、创建和删除。
+- 阿里云 OSS 和火山云 TOS 实现将调用方传入的 `ctx` 透传给底层 SDK，移除对象存储请求路径中使用的 `context.TODO()` 和 `context.Background()`。
+- 对象存储 `WithOptions` 方法及内部方法调用继续透传同一个 `ctx`，包括追加上传过程中读取对象位置等内部请求。
+- 已同步更新对象存储示例、mock 和测试调用方。
+- 日志接口及日志 SDK 调用保持不变，不增加 `ctx` 参数；阿里云日志 SDK 和火山云日志 SDK 当前接口不接收 `ctx`。
+
+### 旧版到新版调用迁移
+
+对象存储方法从旧版的无上下文调用：
+
+```go
+err := client.PutObjectFromContent(
+    bucketName,
+    objectName,
+    content,
+    nil,
+    0,
+    nil,
+)
+```
+
+迁移为在第一个参数传入调用链已有的 `ctx`：
+
+```go
+err := client.PutObjectFromContent(
+    ctx,
+    bucketName,
+    objectName,
+    content,
+    nil,
+    0,
+    nil,
+)
+```
+
+如果上游暂时没有上下文，可使用：
+
+```go
+ctx := context.Background()
+```
+
+生产请求应优先使用上游已有的 `ctx`，例如 HTTP/RPC 请求上下文；需要设置超时时可创建派生上下文：
+
+```go
+ctx, cancel := context.WithTimeout(parentCtx, 10*time.Second)
+defer cancel()
+
+content, err := client.GetObjectContent(ctx, bucketName, objectName, 0, nil)
+```
+
+带 options 的方法同样只是在原参数最前面增加 `ctx`：
+
+```go
+err := client.PutObjectFromContentWithOptions(
+    ctx,
+    bucketName,
+    objectName,
+    content,
+    nil,
+    0,
+    options,
+)
+```
+
+日志方法无需迁移，`RegistSql`、`FormatSql`、`SendLog`、`GetLogs` 等方法继续使用原有签名。
+
+### 影响范围
+
+- 这是对象存储公共接口的不兼容变更；外部自行实现 `cloud/storage.Client` 的代码必须为所有云操作方法增加 `ctx context.Context` 参数。
+- 外部调用对象存储客户端的代码必须在每次调用时补充 `ctx`。
+- `Provider` 等只读取本地客户端属性的方法保持原签名。
+
+### 验证
+
+- `GOCACHE=/private/tmp/go-cloud-adapter-cache go test ./... -run '^$'`
+- `go vet ./cloud/... ./example/adapter/...`
+- 日志定向测试通过。
+- 对象存储测试包编译通过。
+- `git diff --check` 通过。
+
+## Released - 2026-08-04
 
 记录时间：2026-08-04 Asia/Shanghai
 

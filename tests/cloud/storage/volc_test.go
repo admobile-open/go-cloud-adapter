@@ -2,6 +2,7 @@ package storage
 
 import (
 	"bytes"
+	"context"
 	"fmt"
 	"log"
 	"os"
@@ -70,13 +71,13 @@ func TestVolcPutObjectFromFile(t *testing.T) {
 	meta := map[string]string{"test-key": "test-value"}
 
 	// 执行测试
-	err = client.PutObjectFromFile(VolcBucketName, objectName, filePath, meta, 0, nil)
+	err = client.PutObjectFromFile(context.Background(), VolcBucketName, objectName, filePath, meta, 0, nil)
 	if err != nil {
 		t.Fatalf("PutObjectFromFile failed: %v", err)
 	}
 
 	// 验证对象是否存在
-	exists, err := client.CheckObjectExist(VolcBucketName, objectName)
+	exists, err := client.CheckObjectExist(context.Background(), VolcBucketName, objectName)
 	if err != nil {
 		t.Fatalf("CheckObjectExist failed: %v", err)
 	}
@@ -103,13 +104,13 @@ func TestVolcPutObjectFromContent(t *testing.T) {
 	meta := map[string]string{"test-key": "test-value"}
 
 	// 执行测试
-	err = client.PutObjectFromContent(VolcBucketName, objectName, testContent, meta, 0, nil)
+	err = client.PutObjectFromContent(context.Background(), VolcBucketName, objectName, testContent, meta, 0, nil)
 	if err != nil {
 		t.Fatalf("PutObjectFromContent failed: %v", err)
 	}
 
 	// 验证
-	exists, err := client.CheckObjectExist(VolcBucketName, objectName)
+	exists, err := client.CheckObjectExist(context.Background(), VolcBucketName, objectName)
 	if err != nil {
 		t.Fatalf("CheckObjectExist failed: %v", err)
 	}
@@ -136,13 +137,13 @@ func TestVolcPutObjectFromBytes(t *testing.T) {
 	meta := map[string]string{"test-key": "test-value"}
 
 	// 执行测试
-	err = client.PutObjectFromBytes(VolcBucketName, objectName, testContent, meta, 0, nil)
+	err = client.PutObjectFromBytes(context.Background(), VolcBucketName, objectName, testContent, meta, 0, nil)
 	if err != nil {
 		t.Fatalf("PutObjectFromBytes failed: %v", err)
 	}
 
 	// 验证
-	exists, err := client.CheckObjectExist(VolcBucketName, objectName)
+	exists, err := client.CheckObjectExist(context.Background(), VolcBucketName, objectName)
 	if err != nil {
 		t.Fatalf("CheckObjectExist failed: %v", err)
 	}
@@ -170,13 +171,13 @@ func TestVolcPutObjectFromReader(t *testing.T) {
 	meta := map[string]string{"test-key": "test-value"}
 
 	// 执行测试
-	err = client.PutObjectFromReader(VolcBucketName, objectName, reader, meta, 0, nil)
+	err = client.PutObjectFromReader(context.Background(), VolcBucketName, objectName, reader, meta, 0, nil)
 	if err != nil {
 		t.Fatalf("PutObjectFromReader failed: %v", err)
 	}
 
 	// 验证
-	exists, err := client.CheckObjectExist(VolcBucketName, objectName)
+	exists, err := client.CheckObjectExist(context.Background(), VolcBucketName, objectName)
 	if err != nil {
 		t.Fatalf("CheckObjectExist failed: %v", err)
 	}
@@ -201,7 +202,7 @@ func TestVolcAppendObjectFromFile(t *testing.T) {
 	// 先创建一个可追加的对象
 	initialContent := "initial content"
 	objectName := generateVolcObjectName("append-from-file")
-	position, err := client.AppendObjectFromContent(VolcBucketName, objectName, initialContent, -1, nil, 0, nil)
+	position, err := client.AppendObjectFromContent(context.Background(), VolcBucketName, objectName, initialContent, -1, nil, 0, nil)
 	if err != nil {
 		t.Fatalf("AppendObjectFromContent failed: %v", err)
 	}
@@ -215,13 +216,13 @@ func TestVolcAppendObjectFromFile(t *testing.T) {
 	defer os.Remove(filePath)
 
 	// 执行追加
-	position, err = client.AppendObjectFromFile(VolcBucketName, objectName, filePath, position, nil, 0, nil)
+	position, err = client.AppendObjectFromFile(context.Background(), VolcBucketName, objectName, filePath, position, nil, 0, nil)
 	if err != nil {
 		t.Fatalf("AppendObjectFromFile failed: %v", err)
 	}
 
 	// 验证内容
-	content, err := client.GetObjectContent(VolcBucketName, objectName, 0, nil)
+	content, err := client.GetObjectContent(context.Background(), VolcBucketName, objectName, 0, nil)
 	if err != nil {
 		t.Fatalf("GetObjectContent failed: %v", err)
 	}
@@ -247,20 +248,20 @@ func TestVolcAppendObjectFromContent(t *testing.T) {
 	// 先创建一个对象
 	initialContent := "initial content"
 	objectName := generateVolcObjectName("append-from-content")
-	position, err := client.AppendObjectFromContent(VolcBucketName, objectName, initialContent, -1, nil, 0, nil)
+	position, err := client.AppendObjectFromContent(context.Background(), VolcBucketName, objectName, initialContent, -1, nil, 0, nil)
 	if err != nil {
 		t.Fatalf("AppendObjectFromContent failed: %v", err)
 	}
 
 	// 执行追加
 	appendContent := " appended content"
-	position, err = client.AppendObjectFromContent(VolcBucketName, objectName, appendContent, position, nil, 0, nil)
+	position, err = client.AppendObjectFromContent(context.Background(), VolcBucketName, objectName, appendContent, position, nil, 0, nil)
 	if err != nil {
 		t.Fatalf("AppendObjectFromContent failed: %v", err)
 	}
 
 	// 验证内容
-	content, err := client.GetObjectContent(VolcBucketName, objectName, 0, nil)
+	content, err := client.GetObjectContent(context.Background(), VolcBucketName, objectName, 0, nil)
 	if err != nil {
 		t.Fatalf("GetObjectContent failed: %v", err)
 	}
@@ -286,20 +287,20 @@ func TestVolcAppendObjectFromBytes(t *testing.T) {
 	// 先创建一个对象
 	initialContent := "initial content"
 	objectName := generateVolcObjectName("append-from-bytes")
-	position, err := client.AppendObjectFromContent(VolcBucketName, objectName, initialContent, -1, nil, 0, nil)
+	position, err := client.AppendObjectFromContent(context.Background(), VolcBucketName, objectName, initialContent, -1, nil, 0, nil)
 	if err != nil {
 		t.Fatalf("AppendObjectFromContent failed: %v", err)
 	}
 
 	// 执行追加
 	appendContent := []byte(" appended bytes content")
-	position, err = client.AppendObjectFromBytes(VolcBucketName, objectName, appendContent, position, nil, 0, nil)
+	position, err = client.AppendObjectFromBytes(context.Background(), VolcBucketName, objectName, appendContent, position, nil, 0, nil)
 	if err != nil {
 		t.Fatalf("AppendObjectFromBytes failed: %v", err)
 	}
 
 	// 验证内容
-	content, err := client.GetObjectContent(VolcBucketName, objectName, 0, nil)
+	content, err := client.GetObjectContent(context.Background(), VolcBucketName, objectName, 0, nil)
 	if err != nil {
 		t.Fatalf("GetObjectContent failed: %v", err)
 	}
@@ -325,7 +326,7 @@ func TestVolcAppendObjectFromReader(t *testing.T) {
 	// 先创建一个对象
 	initialContent := "initial content"
 	objectName := generateVolcObjectName("append-from-reader")
-	position, err := client.AppendObjectFromContent(VolcBucketName, objectName, initialContent, -1, nil, 0, nil)
+	position, err := client.AppendObjectFromContent(context.Background(), VolcBucketName, objectName, initialContent, -1, nil, 0, nil)
 	if err != nil {
 		t.Fatalf("AppendObjectFromContent failed: %v", err)
 	}
@@ -333,13 +334,13 @@ func TestVolcAppendObjectFromReader(t *testing.T) {
 	// 执行追加
 	appendContent := " appended reader content"
 	reader := strings.NewReader(appendContent)
-	position, err = client.AppendObjectFromReader(VolcBucketName, objectName, reader, position, nil, 0, nil)
+	position, err = client.AppendObjectFromReader(context.Background(), VolcBucketName, objectName, reader, position, nil, 0, nil)
 	if err != nil {
 		t.Fatalf("AppendObjectFromReader failed: %v", err)
 	}
 
 	// 验证内容
-	content, err := client.GetObjectContent(VolcBucketName, objectName, 0, nil)
+	content, err := client.GetObjectContent(context.Background(), VolcBucketName, objectName, 0, nil)
 	if err != nil {
 		t.Fatalf("GetObjectContent failed: %v", err)
 	}
@@ -378,13 +379,13 @@ func TestVolcUploadFileMultipart(t *testing.T) {
 	meta := map[string]string{"test-key": "test-value"}
 
 	// 执行分片上传
-	err = client.UploadFileMultipart(VolcBucketName, objectName, filePath, 4*1024*1024, meta, 10*1024*1024, nil)
+	err = client.UploadFileMultipart(context.Background(), VolcBucketName, objectName, filePath, 4*1024*1024, meta, 10*1024*1024, nil)
 	if err != nil {
 		t.Fatalf("UploadFileMultipart failed: %v", err)
 	}
 
 	// 验证
-	exists, err := client.CheckObjectExist(VolcBucketName, objectName)
+	exists, err := client.CheckObjectExist(context.Background(), VolcBucketName, objectName)
 	if err != nil {
 		t.Fatalf("CheckObjectExist failed: %v", err)
 	}
@@ -422,13 +423,13 @@ func TestVolcUploadFileBreakpoint(t *testing.T) {
 	meta := map[string]string{"test-key": "test-value"}
 
 	// 执行断点上传
-	err = client.UploadFileBreakpoint(VolcBucketName, objectName, filePath, 5*1024*1024, 2, meta, 1024*1024*12, nil)
+	err = client.UploadFileBreakpoint(context.Background(), VolcBucketName, objectName, filePath, 5*1024*1024, 2, meta, 1024*1024*12, nil)
 	if err != nil {
 		t.Fatalf("UploadFileBreakpoint failed: %v", err)
 	}
 
 	// 验证
-	exists, err := client.CheckObjectExist(VolcBucketName, objectName)
+	exists, err := client.CheckObjectExist(context.Background(), VolcBucketName, objectName)
 	if err != nil {
 		t.Fatalf("CheckObjectExist failed: %v", err)
 	}
@@ -455,13 +456,13 @@ func TestVolcReadObjectSelfMetas(t *testing.T) {
 	meta := map[string]string{"test-key": "test-value", "another-key": "another-value"}
 
 	// 上传对象
-	err = client.PutObjectFromContent(VolcBucketName, objectName, testContent, meta, 0, nil)
+	err = client.PutObjectFromContent(context.Background(), VolcBucketName, objectName, testContent, meta, 0, nil)
 	if err != nil {
 		t.Fatalf("PutObjectFromContent failed: %v", err)
 	}
 
 	// 读取元数据
-	retrievedMeta, exists, err := client.ReadObjectSelfMetas(VolcBucketName, objectName)
+	retrievedMeta, exists, err := client.ReadObjectSelfMetas(context.Background(), VolcBucketName, objectName)
 	if err != nil {
 		t.Fatalf("ReadObjectSelfMetas failed: %v", err)
 	}
@@ -496,20 +497,20 @@ func TestVolcUpdateObjectMetas(t *testing.T) {
 	initialMeta := map[string]string{"test-key": "test-value"}
 
 	// 上传对象
-	err = client.PutObjectFromContent(VolcBucketName, objectName, testContent, initialMeta, 0, nil)
+	err = client.PutObjectFromContent(context.Background(), VolcBucketName, objectName, testContent, initialMeta, 0, nil)
 	if err != nil {
 		t.Fatalf("PutObjectFromContent failed: %v", err)
 	}
 
 	// 更新元数据
 	updatedMeta := map[string]string{"updated-key": "updated-value"}
-	err = client.UpdateObjectMetas(VolcBucketName, objectName, updatedMeta)
+	err = client.UpdateObjectMetas(context.Background(), VolcBucketName, objectName, updatedMeta)
 	if err != nil {
 		t.Fatalf("UpdateObjectMetas failed: %v", err)
 	}
 
 	// 验证更新后的元数据
-	retrievedMeta, exists, err := client.ReadObjectSelfMetas(VolcBucketName, objectName)
+	retrievedMeta, exists, err := client.ReadObjectSelfMetas(context.Background(), VolcBucketName, objectName)
 	if err != nil {
 		t.Fatalf("ReadObjectSelfMetas failed: %v", err)
 	}
@@ -539,13 +540,13 @@ func TestVolcSetObjectNxMeta(t *testing.T) {
 	initialMeta := map[string]string{"test-key": "test-value"}
 
 	// 上传对象
-	err = client.PutObjectFromContent(VolcBucketName, objectName, testContent, initialMeta, 0, nil)
+	err = client.PutObjectFromContent(context.Background(), VolcBucketName, objectName, testContent, initialMeta, 0, nil)
 	if err != nil {
 		t.Fatalf("PutObjectFromContent failed: %v", err)
 	}
 
 	// 设置条件元数据（失败情况）
-	success, _, err := client.SetObjectNxMeta(VolcBucketName, objectName, "new-key", "new-value", map[string]string{"test-key": "test-value"}, true)
+	success, _, err := client.SetObjectNxMeta(context.Background(), VolcBucketName, objectName, "new-key", "new-value", map[string]string{"test-key": "test-value"}, true)
 	if err != nil {
 		t.Fatalf("SetObjectNxMeta failed: %v", err)
 	}
@@ -554,7 +555,7 @@ func TestVolcSetObjectNxMeta(t *testing.T) {
 	}
 
 	// 设置条件元数据（成功情况）
-	success, _, err = client.SetObjectNxMeta(VolcBucketName, objectName, "another-key", "another-value", map[string]string{"non-existent-key": "value"}, true)
+	success, _, err = client.SetObjectNxMeta(context.Background(), VolcBucketName, objectName, "another-key", "another-value", map[string]string{"non-existent-key": "value"}, true)
 	if err != nil {
 		t.Fatalf("SetObjectNxMeta failed: %v", err)
 	}
@@ -580,13 +581,13 @@ func TestVolcReadObjectPosition(t *testing.T) {
 	objectName := generateVolcObjectName("read-position")
 
 	// 上传对象
-	err = client.PutObjectFromContent(VolcBucketName, objectName, testContent, nil, 0, nil)
+	err = client.PutObjectFromContent(context.Background(), VolcBucketName, objectName, testContent, nil, 0, nil)
 	if err != nil {
 		t.Fatalf("PutObjectFromContent failed: %v", err)
 	}
 
 	// 读取对象位置
-	position, exists, err := client.ReadObjectPosition(VolcBucketName, objectName)
+	position, exists, err := client.ReadObjectPosition(context.Background(), VolcBucketName, objectName)
 	if err != nil {
 		t.Fatalf("ReadObjectPosition failed: %v", err)
 	}
@@ -615,7 +616,7 @@ func TestVolcGetObjectToFile(t *testing.T) {
 	objectName := generateVolcObjectName("get-to-file")
 
 	// 上传对象
-	err = client.PutObjectFromContent(VolcBucketName, objectName, testContent, nil, 0, nil)
+	err = client.PutObjectFromContent(context.Background(), VolcBucketName, objectName, testContent, nil, 0, nil)
 	if err != nil {
 		t.Fatalf("PutObjectFromContent failed: %v", err)
 	}
@@ -628,7 +629,7 @@ func TestVolcGetObjectToFile(t *testing.T) {
 	destPath.Close()
 	defer os.Remove(destPath.Name())
 
-	err = client.GetObjectToFile(VolcBucketName, objectName, destPath.Name(), 0, nil)
+	err = client.GetObjectToFile(context.Background(), VolcBucketName, objectName, destPath.Name(), 0, nil)
 	if err != nil {
 		t.Fatalf("GetObjectToFile failed: %v", err)
 	}
@@ -660,13 +661,13 @@ func TestVolcGetObjectContent(t *testing.T) {
 	objectName := generateVolcObjectName("get-content")
 
 	// 上传对象
-	err = client.PutObjectFromContent(VolcBucketName, objectName, testContent, nil, 0, nil)
+	err = client.PutObjectFromContent(context.Background(), VolcBucketName, objectName, testContent, nil, 0, nil)
 	if err != nil {
 		t.Fatalf("PutObjectFromContent failed: %v", err)
 	}
 
 	// 下载内容
-	content, err := client.GetObjectContent(VolcBucketName, objectName, 0, nil)
+	content, err := client.GetObjectContent(context.Background(), VolcBucketName, objectName, 0, nil)
 	if err != nil {
 		t.Fatalf("GetObjectContent failed: %v", err)
 	}
@@ -692,13 +693,13 @@ func TestVolcGetObjectBytes(t *testing.T) {
 	objectName := generateVolcObjectName("get-bytes")
 
 	// 上传对象
-	err = client.PutObjectFromContent(VolcBucketName, objectName, testContent, nil, 0, nil)
+	err = client.PutObjectFromContent(context.Background(), VolcBucketName, objectName, testContent, nil, 0, nil)
 	if err != nil {
 		t.Fatalf("PutObjectFromContent failed: %v", err)
 	}
 
 	// 下载字节
-	bytes, err := client.GetObjectBytes(VolcBucketName, objectName, 0, nil)
+	bytes, err := client.GetObjectBytes(context.Background(), VolcBucketName, objectName, 0, nil)
 	if err != nil {
 		t.Fatalf("GetObjectBytes failed: %v", err)
 	}
@@ -724,13 +725,13 @@ func TestVolcGetObjectBytesRange(t *testing.T) {
 	objectName := generateVolcObjectName("get-bytes-range")
 
 	// 上传对象
-	err = client.PutObjectFromContent(VolcBucketName, objectName, testContent, nil, 0, nil)
+	err = client.PutObjectFromContent(context.Background(), VolcBucketName, objectName, testContent, nil, 0, nil)
 	if err != nil {
 		t.Fatalf("PutObjectFromContent failed: %v", err)
 	}
 
 	// 下载指定范围（0-4）
-	bytes, err := client.GetObjectBytesRange(VolcBucketName, objectName, 0, 4, 0, nil)
+	bytes, err := client.GetObjectBytesRange(context.Background(), VolcBucketName, objectName, 0, 4, 0, nil)
 	if err != nil {
 		t.Fatalf("GetObjectBytesRange failed: %v", err)
 	}
@@ -757,14 +758,14 @@ func TestVolcGetObjectToWriter(t *testing.T) {
 	objectName := generateVolcObjectName("get-to-writer")
 
 	// 上传对象
-	err = client.PutObjectFromContent(VolcBucketName, objectName, testContent, nil, 0, nil)
+	err = client.PutObjectFromContent(context.Background(), VolcBucketName, objectName, testContent, nil, 0, nil)
 	if err != nil {
 		t.Fatalf("PutObjectFromContent failed: %v", err)
 	}
 
 	// 下载到Writer
 	var buffer bytes.Buffer
-	err = client.GetObjectToWriter(VolcBucketName, objectName, &buffer, 0, nil)
+	err = client.GetObjectToWriter(context.Background(), VolcBucketName, objectName, &buffer, 0, nil)
 	if err != nil {
 		t.Fatalf("GetObjectToWriter failed: %v", err)
 	}
@@ -790,7 +791,7 @@ func TestVolcCheckObjectExist(t *testing.T) {
 	objectName := generateVolcObjectName("check-exist")
 
 	// 检查不存在的对象
-	exists, err := client.CheckObjectExist(VolcBucketName, objectName)
+	exists, err := client.CheckObjectExist(context.Background(), VolcBucketName, objectName)
 	if err != nil {
 		t.Fatalf("CheckObjectExist failed: %v", err)
 	}
@@ -799,13 +800,13 @@ func TestVolcCheckObjectExist(t *testing.T) {
 	}
 
 	// 上传对象
-	err = client.PutObjectFromContent(VolcBucketName, objectName, testContent, nil, 0, nil)
+	err = client.PutObjectFromContent(context.Background(), VolcBucketName, objectName, testContent, nil, 0, nil)
 	if err != nil {
 		t.Fatalf("PutObjectFromContent failed: %v", err)
 	}
 
 	// 检查存在的对象
-	exists, err = client.CheckObjectExist(VolcBucketName, objectName)
+	exists, err = client.CheckObjectExist(context.Background(), VolcBucketName, objectName)
 	if err != nil {
 		t.Fatalf("CheckObjectExist failed: %v", err)
 	}
@@ -835,14 +836,14 @@ func TestVolcListObjects(t *testing.T) {
 	objectNames := make([]string, 3)
 	for i := 0; i < 3; i++ {
 		objectNames[i] = prefix + "object-" + strconv.Itoa(i) + ".txt"
-		err = client.PutObjectFromContent(VolcBucketName, objectNames[i], "test content", nil, 0, nil)
+		err = client.PutObjectFromContent(context.Background(), VolcBucketName, objectNames[i], "test content", nil, 0, nil)
 		if err != nil {
 			t.Fatalf("PutObjectFromContent failed: %v", err)
 		}
 	}
 
 	// 列出对象
-	objects, err := client.ListObjects(VolcBucketName, prefix, "", "", 10, 10)
+	objects, err := client.ListObjects(context.Background(), VolcBucketName, prefix, "", "", 10, 10)
 	if err != nil {
 		t.Fatalf("ListObjects failed: %v", err)
 	}
@@ -875,14 +876,14 @@ func TestVolcListObjectFiles(t *testing.T) {
 	fileNames := make([]string, 3)
 	for i := 0; i < 3; i++ {
 		fileNames[i] = dirPrefix + "file-" + strconv.Itoa(i) + ".txt"
-		err = client.PutObjectFromContent(VolcBucketName, fileNames[i], "test content", nil, 0, nil)
+		err = client.PutObjectFromContent(context.Background(), VolcBucketName, fileNames[i], "test content", nil, 0, nil)
 		if err != nil {
 			t.Fatalf("PutObjectFromContent failed: %v", err)
 		}
 	}
 
 	// 列出文件
-	files, err := client.ListObjectFiles(VolcBucketName, dirPrefix, "", "", 10, 10)
+	files, err := client.ListObjectFiles(context.Background(), VolcBucketName, dirPrefix, "", "", 10, 10)
 	if err != nil {
 		t.Fatalf("ListObjectFiles failed: %v", err)
 	}
@@ -915,14 +916,14 @@ func TestVolcListObjectDirectories(t *testing.T) {
 	// 创建目录（通过上传目录下的文件）
 	for _, dir := range dirNames {
 		objName := basePrefix + dir + "file.txt"
-		err = client.PutObjectFromContent(VolcBucketName, objName, "test content", nil, 0, nil)
+		err = client.PutObjectFromContent(context.Background(), VolcBucketName, objName, "test content", nil, 0, nil)
 		if err != nil {
 			t.Fatalf("PutObjectFromContent failed: %v", err)
 		}
 	}
 
 	// 列出目录
-	dirs, err := client.ListObjectDirectories(VolcBucketName, basePrefix, "", "", 10, 10)
+	dirs, err := client.ListObjectDirectories(context.Background(), VolcBucketName, basePrefix, "", "", 10, 10)
 	if err != nil {
 		t.Fatalf("ListObjectDirectories failed: %v", err)
 	}
@@ -952,19 +953,19 @@ func TestVolcCopyObject(t *testing.T) {
 	destName := generateVolcObjectName("copy-dest")
 
 	// 上传源对象
-	err = client.PutObjectFromContent(VolcBucketName, sourceName, testContent, nil, 0, nil)
+	err = client.PutObjectFromContent(context.Background(), VolcBucketName, sourceName, testContent, nil, 0, nil)
 	if err != nil {
 		t.Fatalf("PutObjectFromContent failed: %v", err)
 	}
 
 	// 复制对象
-	err = client.CopyObject(VolcBucketName, sourceName, VolcBucketName, destName, nil, 0, nil)
+	err = client.CopyObject(context.Background(), VolcBucketName, sourceName, VolcBucketName, destName, nil, 0, nil)
 	if err != nil {
 		t.Fatalf("CopyObject failed: %v", err)
 	}
 
 	// 验证目标对象存在
-	exists, err := client.CheckObjectExist(VolcBucketName, destName)
+	exists, err := client.CheckObjectExist(context.Background(), VolcBucketName, destName)
 	if err != nil {
 		t.Fatalf("CheckObjectExist failed: %v", err)
 	}
@@ -973,7 +974,7 @@ func TestVolcCopyObject(t *testing.T) {
 	}
 
 	// 验证内容一致
-	destContent, err := client.GetObjectContent(VolcBucketName, destName, 0, nil)
+	destContent, err := client.GetObjectContent(context.Background(), VolcBucketName, destName, 0, nil)
 	if err != nil {
 		t.Fatalf("GetObjectContent failed: %v", err)
 	}
@@ -1000,7 +1001,7 @@ func TestVolcMkIfNxObject(t *testing.T) {
 	meta := map[string]string{"test-key": "test-value"}
 
 	// 创建不存在的对象（应该成功）
-	created, err := client.MkIfNxObject(VolcBucketName, objectName, meta, nil)
+	created, err := client.MkIfNxObject(context.Background(), VolcBucketName, objectName, meta, nil)
 	if err != nil {
 		t.Fatalf("MkIfNxObject failed: %v", err)
 	}
@@ -1009,7 +1010,7 @@ func TestVolcMkIfNxObject(t *testing.T) {
 	}
 
 	// 再次创建同一对象（应该失败）
-	created, err = client.MkIfNxObject(VolcBucketName, objectName, meta, nil)
+	created, err = client.MkIfNxObject(context.Background(), VolcBucketName, objectName, meta, nil)
 	if err != nil {
 		t.Fatalf("MkIfNxObject failed: %v", err)
 	}
@@ -1035,7 +1036,7 @@ func TestVolcMkIfNxAppendableObject(t *testing.T) {
 	meta := map[string]string{"test-key": "test-value"}
 
 	// 创建可追加对象
-	created, err := client.MkIfNxAppendableObject(VolcBucketName, objectName, meta, nil)
+	created, err := client.MkIfNxAppendableObject(context.Background(), VolcBucketName, objectName, meta, nil)
 	if err != nil {
 		t.Fatalf("MkIfNxAppendableObject failed: %v", err)
 	}
@@ -1044,7 +1045,7 @@ func TestVolcMkIfNxAppendableObject(t *testing.T) {
 	}
 
 	// 再次创建同一对象（应该失败）
-	created, err = client.MkIfNxAppendableObject(VolcBucketName, objectName, meta, nil)
+	created, err = client.MkIfNxAppendableObject(context.Background(), VolcBucketName, objectName, meta, nil)
 	if err != nil {
 		t.Fatalf("MkIfNxAppendableObject failed: %v", err)
 	}
@@ -1055,13 +1056,13 @@ func TestVolcMkIfNxAppendableObject(t *testing.T) {
 
 	// 追加内容
 	appendContent := "append content"
-	_, err = client.AppendObjectFromContent(VolcBucketName, objectName, appendContent, 0, nil, 0, nil)
+	_, err = client.AppendObjectFromContent(context.Background(), VolcBucketName, objectName, appendContent, 0, nil, 0, nil)
 	if err != nil {
 		t.Fatalf("AppendObjectFromContent failed: %v", err)
 	}
 
 	// 验证内容
-	content, err := client.GetObjectContent(VolcBucketName, objectName, 0, nil)
+	content, err := client.GetObjectContent(context.Background(), VolcBucketName, objectName, 0, nil)
 	if err != nil {
 		t.Fatalf("GetObjectContent failed: %v", err)
 	}
@@ -1087,19 +1088,19 @@ func TestVolcDeleteObject(t *testing.T) {
 	objectName := generateVolcObjectName("delete-object")
 
 	// 上传对象
-	err = client.PutObjectFromContent(VolcBucketName, objectName, testContent, nil, 0, nil)
+	err = client.PutObjectFromContent(context.Background(), VolcBucketName, objectName, testContent, nil, 0, nil)
 	if err != nil {
 		t.Fatalf("PutObjectFromContent failed: %v", err)
 	}
 
 	// 删除对象
-	err = client.DeleteObject(VolcBucketName, objectName)
+	err = client.DeleteObject(context.Background(), VolcBucketName, objectName)
 	if err != nil {
 		t.Fatalf("DeleteObject failed: %v", err)
 	}
 
 	// 验证对象不存在
-	exists, err := client.CheckObjectExist(VolcBucketName, objectName)
+	exists, err := client.CheckObjectExist(context.Background(), VolcBucketName, objectName)
 	if err != nil {
 		t.Fatalf("CheckObjectExist failed: %v", err)
 	}
@@ -1122,21 +1123,21 @@ func TestVolcDeleteObjects(t *testing.T) {
 	objectNames := make([]string, 3)
 	for i := 0; i < 3; i++ {
 		objectNames[i] = generateVolcObjectName("delete-objects-") + strconv.Itoa(i)
-		err = client.PutObjectFromContent(VolcBucketName, objectNames[i], "test content", nil, 0, nil)
+		err = client.PutObjectFromContent(context.Background(), VolcBucketName, objectNames[i], "test content", nil, 0, nil)
 		if err != nil {
 			t.Fatalf("PutObjectFromContent failed: %v", err)
 		}
 	}
 
 	// 批量删除对象
-	err = client.DeleteObjects(VolcBucketName, objectNames)
+	err = client.DeleteObjects(context.Background(), VolcBucketName, objectNames)
 	if err != nil {
 		t.Fatalf("DeleteObjects failed: %v", err)
 	}
 
 	// 验证所有对象都不存在
 	for _, objName := range objectNames {
-		exists, err := client.CheckObjectExist(VolcBucketName, objName)
+		exists, err := client.CheckObjectExist(context.Background(), VolcBucketName, objName)
 		if err != nil {
 			t.Fatalf("CheckObjectExist failed: %v", err)
 		}
@@ -1162,21 +1163,21 @@ func TestVolcDeleteObjectsFromDirectory(t *testing.T) {
 	objectNames := make([]string, 3)
 	for i := 0; i < 3; i++ {
 		objectNames[i] = dirName + "file-" + strconv.Itoa(i)
-		err = client.PutObjectFromContent(VolcBucketName, objectNames[i], "test content", nil, 0, nil)
+		err = client.PutObjectFromContent(context.Background(), VolcBucketName, objectNames[i], "test content", nil, 0, nil)
 		if err != nil {
 			t.Fatalf("PutObjectFromContent failed: %v", err)
 		}
 	}
 
 	// 删除目录中的对象（保留目录）
-	err = client.DeleteObjectsFromDirectory(VolcBucketName, dirName)
+	err = client.DeleteObjectsFromDirectory(context.Background(), VolcBucketName, dirName)
 	if err != nil {
 		t.Fatalf("DeleteObjectsFromDirectory failed: %v", err)
 	}
 
 	// 验证所有对象都不存在
 	for _, objName := range objectNames {
-		exists, err := client.CheckObjectExist(VolcBucketName, objName)
+		exists, err := client.CheckObjectExist(context.Background(), VolcBucketName, objName)
 		if err != nil {
 			t.Fatalf("CheckObjectExist failed: %v", err)
 		}
@@ -1202,14 +1203,14 @@ func TestVolcDeleteDirectory(t *testing.T) {
 	fileNames := make([]string, 2)
 	for i := 0; i < 2; i++ {
 		fileNames[i] = dirName + "file-" + strconv.Itoa(i)
-		err = client.PutObjectFromContent(VolcBucketName, fileNames[i], "test content", nil, 0, nil)
+		err = client.PutObjectFromContent(context.Background(), VolcBucketName, fileNames[i], "test content", nil, 0, nil)
 		if err != nil {
 			t.Fatalf("PutObjectFromContent failed: %v", err)
 		}
 	}
 
 	// 删除目录（不包括文件）
-	success, err := client.DeleteDirectory(VolcBucketName, dirName, false)
+	success, err := client.DeleteDirectory(context.Background(), VolcBucketName, dirName, false)
 	if err != nil {
 		t.Fatalf("DeleteDirectory failed: %v", err)
 	}
@@ -1219,7 +1220,7 @@ func TestVolcDeleteDirectory(t *testing.T) {
 
 	// 验证所有文件都存在
 	for _, fileName := range fileNames {
-		exists, err := client.CheckObjectExist(VolcBucketName, fileName)
+		exists, err := client.CheckObjectExist(context.Background(), VolcBucketName, fileName)
 		if err != nil {
 			t.Fatalf("CheckObjectExist failed: %v", err)
 		}
@@ -1229,7 +1230,7 @@ func TestVolcDeleteDirectory(t *testing.T) {
 	}
 
 	// 删除目录（包括文件）
-	success, err = client.DeleteDirectory(VolcBucketName, dirName, true)
+	success, err = client.DeleteDirectory(context.Background(), VolcBucketName, dirName, true)
 	if err != nil {
 		t.Fatalf("DeleteDirectory failed: %v", err)
 	}
@@ -1239,7 +1240,7 @@ func TestVolcDeleteDirectory(t *testing.T) {
 
 	// 验证所有文件都不存在
 	for _, fileName := range fileNames {
-		exists, err := client.CheckObjectExist(VolcBucketName, fileName)
+		exists, err := client.CheckObjectExist(context.Background(), VolcBucketName, fileName)
 		if err != nil {
 			t.Fatalf("CheckObjectExist failed: %v", err)
 		}

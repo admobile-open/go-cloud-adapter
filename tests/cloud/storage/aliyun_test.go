@@ -2,6 +2,7 @@ package storage
 
 import (
 	"bytes"
+	"context"
 	"fmt"
 	"log"
 	"os"
@@ -60,21 +61,21 @@ func requireConfig(t *testing.T, keys ...string) {
 
 func cleanupObject(t *testing.T, client cstorage.Client, bucketName, objectName string) {
 	t.Helper()
-	if err := client.DeleteObject(bucketName, objectName); err != nil {
+	if err := client.DeleteObject(context.Background(), bucketName, objectName); err != nil {
 		t.Logf("cleanup object failed, bucket=%s object=%s err=%v", bucketName, objectName, err)
 	}
 }
 
 func cleanupObjectsFromDirectory(t *testing.T, client cstorage.Client, bucketName, directoryName string) {
 	t.Helper()
-	if err := client.DeleteObjectsFromDirectory(bucketName, directoryName); err != nil {
+	if err := client.DeleteObjectsFromDirectory(context.Background(), bucketName, directoryName); err != nil {
 		t.Logf("cleanup directory objects failed, bucket=%s dir=%s err=%v", bucketName, directoryName, err)
 	}
 }
 
 func cleanupDirectory(t *testing.T, client cstorage.Client, bucketName, directoryName string) {
 	t.Helper()
-	if _, err := client.DeleteDirectory(bucketName, directoryName, true); err != nil {
+	if _, err := client.DeleteDirectory(context.Background(), bucketName, directoryName, true); err != nil {
 		t.Logf("cleanup directory failed, bucket=%s dir=%s err=%v", bucketName, directoryName, err)
 	}
 }
@@ -126,13 +127,13 @@ func TestPutObjectFromFile(t *testing.T) {
 	meta := map[string]string{"test-key": "test-value"}
 
 	// 执行测试
-	err = client.PutObjectFromFile(AliyunBucketName, objectName, filePath, meta, 0, nil)
+	err = client.PutObjectFromFile(context.Background(), AliyunBucketName, objectName, filePath, meta, 0, nil)
 	if err != nil {
 		t.Fatalf("PutObjectFromFile failed: %v", err)
 	}
 
 	// 验证对象是否存在
-	exists, err := client.CheckObjectExist(AliyunBucketName, objectName)
+	exists, err := client.CheckObjectExist(context.Background(), AliyunBucketName, objectName)
 	if err != nil {
 		t.Fatalf("CheckObjectExist failed: %v", err)
 	}
@@ -159,13 +160,13 @@ func TestPutObjectFromContent(t *testing.T) {
 	meta := map[string]string{"test-key": "test-value"}
 
 	// 执行测试
-	err = client.PutObjectFromContent(AliyunBucketName, objectName, testContent, meta, 0, nil)
+	err = client.PutObjectFromContent(context.Background(), AliyunBucketName, objectName, testContent, meta, 0, nil)
 	if err != nil {
 		t.Fatalf("PutObjectFromContent failed: %v", err)
 	}
 
 	// 验证
-	exists, err := client.CheckObjectExist(AliyunBucketName, objectName)
+	exists, err := client.CheckObjectExist(context.Background(), AliyunBucketName, objectName)
 	if err != nil {
 		t.Fatalf("CheckObjectExist failed: %v", err)
 	}
@@ -192,13 +193,13 @@ func TestPutObjectFromBytes(t *testing.T) {
 	meta := map[string]string{"test-key": "test-value"}
 
 	// 执行测试
-	err = client.PutObjectFromBytes(AliyunBucketName, objectName, testContent, meta, 0, nil)
+	err = client.PutObjectFromBytes(context.Background(), AliyunBucketName, objectName, testContent, meta, 0, nil)
 	if err != nil {
 		t.Fatalf("PutObjectFromBytes failed: %v", err)
 	}
 
 	// 验证
-	exists, err := client.CheckObjectExist(AliyunBucketName, objectName)
+	exists, err := client.CheckObjectExist(context.Background(), AliyunBucketName, objectName)
 	if err != nil {
 		t.Fatalf("CheckObjectExist failed: %v", err)
 	}
@@ -226,13 +227,13 @@ func TestPutObjectFromReader(t *testing.T) {
 	meta := map[string]string{"test-key": "test-value"}
 
 	// 执行测试
-	err = client.PutObjectFromReader(AliyunBucketName, objectName, reader, meta, 0, nil)
+	err = client.PutObjectFromReader(context.Background(), AliyunBucketName, objectName, reader, meta, 0, nil)
 	if err != nil {
 		t.Fatalf("PutObjectFromReader failed: %v", err)
 	}
 
 	// 验证
-	exists, err := client.CheckObjectExist(AliyunBucketName, objectName)
+	exists, err := client.CheckObjectExist(context.Background(), AliyunBucketName, objectName)
 	if err != nil {
 		t.Fatalf("CheckObjectExist failed: %v", err)
 	}
@@ -258,7 +259,7 @@ func TestAppendObjectFromFile(t *testing.T) {
 	extra := map[string]any{}
 	initialContent := "initial content"
 	objectName := generateObjectName("append-from-file")
-	position, err := client.AppendObjectFromContent(AliyunBucketName, objectName, initialContent, -1, nil, 0, extra)
+	position, err := client.AppendObjectFromContent(context.Background(), AliyunBucketName, objectName, initialContent, -1, nil, 0, extra)
 	if err != nil {
 		t.Fatalf("AppendObjectFromContent init failed: %v", err)
 	}
@@ -272,13 +273,13 @@ func TestAppendObjectFromFile(t *testing.T) {
 	defer os.Remove(filePath)
 
 	// 执行追加
-	position, err = client.AppendObjectFromFile(AliyunBucketName, objectName, filePath, position, nil, 0, extra)
+	position, err = client.AppendObjectFromFile(context.Background(), AliyunBucketName, objectName, filePath, position, nil, 0, extra)
 	if err != nil {
 		t.Fatalf("AppendObjectFromFile failed: %v", err)
 	}
 
 	// 验证内容
-	content, err := client.GetObjectContent(AliyunBucketName, objectName, 0, nil)
+	content, err := client.GetObjectContent(context.Background(), AliyunBucketName, objectName, 0, nil)
 	if err != nil {
 		t.Fatalf("GetObjectContent failed: %v", err)
 	}
@@ -304,20 +305,20 @@ func TestAppendObjectFromContent(t *testing.T) {
 	// 先创建一个对象
 	initialContent := "initial content"
 	objectName := generateObjectName("append-from-content")
-	position, err := client.AppendObjectFromContent(AliyunBucketName, objectName, initialContent, -1, nil, 0, nil)
+	position, err := client.AppendObjectFromContent(context.Background(), AliyunBucketName, objectName, initialContent, -1, nil, 0, nil)
 	if err != nil {
 		t.Fatalf("PutObjectFromContent failed: %v", err)
 	}
 
 	// 执行追加
 	appendContent := " appended content"
-	position, err = client.AppendObjectFromContent(AliyunBucketName, objectName, appendContent, position, nil, 0, nil)
+	position, err = client.AppendObjectFromContent(context.Background(), AliyunBucketName, objectName, appendContent, position, nil, 0, nil)
 	if err != nil {
 		t.Fatalf("AppendObjectFromContent failed: %v", err)
 	}
 
 	// 验证内容
-	content, err := client.GetObjectContent(AliyunBucketName, objectName, 0, nil)
+	content, err := client.GetObjectContent(context.Background(), AliyunBucketName, objectName, 0, nil)
 	if err != nil {
 		t.Fatalf("GetObjectContent failed: %v", err)
 	}
@@ -343,20 +344,20 @@ func TestAppendObjectFromBytes(t *testing.T) {
 	// 先创建一个对象
 	initialContent := "initial content"
 	objectName := generateObjectName("append-from-bytes")
-	position, err := client.AppendObjectFromContent(AliyunBucketName, objectName, initialContent, -1, nil, 0, nil)
+	position, err := client.AppendObjectFromContent(context.Background(), AliyunBucketName, objectName, initialContent, -1, nil, 0, nil)
 	if err != nil {
 		t.Fatalf("PutObjectFromContent failed: %v", err)
 	}
 
 	// 执行追加
 	appendContent := []byte(" appended bytes content")
-	position, err = client.AppendObjectFromBytes(AliyunBucketName, objectName, appendContent, position, nil, 0, nil)
+	position, err = client.AppendObjectFromBytes(context.Background(), AliyunBucketName, objectName, appendContent, position, nil, 0, nil)
 	if err != nil {
 		t.Fatalf("AppendObjectFromBytes failed: %v", err)
 	}
 
 	// 验证内容
-	content, err := client.GetObjectContent(AliyunBucketName, objectName, 0, nil)
+	content, err := client.GetObjectContent(context.Background(), AliyunBucketName, objectName, 0, nil)
 	if err != nil {
 		t.Fatalf("GetObjectContent failed: %v", err)
 	}
@@ -382,7 +383,7 @@ func TestAppendObjectFromReader(t *testing.T) {
 	// 先创建一个对象
 	initialContent := "initial content"
 	objectName := generateObjectName("append-from-reader")
-	position, err := client.AppendObjectFromContent(AliyunBucketName, objectName, initialContent, -1, nil, 0, nil)
+	position, err := client.AppendObjectFromContent(context.Background(), AliyunBucketName, objectName, initialContent, -1, nil, 0, nil)
 	if err != nil {
 		t.Fatalf("PutObjectFromContent failed: %v", err)
 	}
@@ -390,13 +391,13 @@ func TestAppendObjectFromReader(t *testing.T) {
 	// 执行追加
 	appendContent := " appended reader content"
 	reader := strings.NewReader(appendContent)
-	position, err = client.AppendObjectFromReader(AliyunBucketName, objectName, reader, position, nil, 0, nil)
+	position, err = client.AppendObjectFromReader(context.Background(), AliyunBucketName, objectName, reader, position, nil, 0, nil)
 	if err != nil {
 		t.Fatalf("AppendObjectFromReader failed: %v", err)
 	}
 
 	// 验证内容
-	content, err := client.GetObjectContent(AliyunBucketName, objectName, 0, nil)
+	content, err := client.GetObjectContent(context.Background(), AliyunBucketName, objectName, 0, nil)
 	if err != nil {
 		t.Fatalf("GetObjectContent failed: %v", err)
 	}
@@ -435,13 +436,13 @@ func TestUploadFileMultipart(t *testing.T) {
 	meta := map[string]string{"test-key": "test-value"}
 
 	// 执行分片上传
-	err = client.UploadFileMultipart(AliyunBucketName, objectName, filePath, 1024*1024, meta, 1024*1024*5, nil)
+	err = client.UploadFileMultipart(context.Background(), AliyunBucketName, objectName, filePath, 1024*1024, meta, 1024*1024*5, nil)
 	if err != nil {
 		t.Fatalf("UploadFileMultipart failed: %v", err)
 	}
 
 	// 验证
-	exists, err := client.CheckObjectExist(AliyunBucketName, objectName)
+	exists, err := client.CheckObjectExist(context.Background(), AliyunBucketName, objectName)
 	if err != nil {
 		t.Fatalf("CheckObjectExist failed: %v", err)
 	}
@@ -479,13 +480,13 @@ func TestUploadFileBreakpoint(t *testing.T) {
 	meta := map[string]string{"test-key": "test-value"}
 
 	// 执行断点上传
-	err = client.UploadFileBreakpoint(AliyunBucketName, objectName, filePath, 2*1024*1024, 2, meta, 5*1024*1024, nil)
+	err = client.UploadFileBreakpoint(context.Background(), AliyunBucketName, objectName, filePath, 2*1024*1024, 2, meta, 5*1024*1024, nil)
 	if err != nil {
 		t.Fatalf("UploadFileBreakpoint failed: %v", err)
 	}
 
 	// 验证
-	exists, err := client.CheckObjectExist(AliyunBucketName, objectName)
+	exists, err := client.CheckObjectExist(context.Background(), AliyunBucketName, objectName)
 	if err != nil {
 		t.Fatalf("CheckObjectExist failed: %v", err)
 	}
@@ -512,13 +513,13 @@ func TestReadObjectSelfMetas(t *testing.T) {
 	meta := map[string]string{"test-key": "test-value", "another-key": "another-value"}
 
 	// 上传对象
-	err = client.PutObjectFromContent(AliyunBucketName, objectName, testContent, meta, 0, nil)
+	err = client.PutObjectFromContent(context.Background(), AliyunBucketName, objectName, testContent, meta, 0, nil)
 	if err != nil {
 		t.Fatalf("PutObjectFromContent failed: %v", err)
 	}
 
 	// 读取元数据
-	retrievedMeta, exists, err := client.ReadObjectSelfMetas(AliyunBucketName, objectName)
+	retrievedMeta, exists, err := client.ReadObjectSelfMetas(context.Background(), AliyunBucketName, objectName)
 	if err != nil {
 		t.Fatalf("ReadObjectSelfMetas failed: %v", err)
 	}
@@ -550,13 +551,13 @@ func TestReadObjectHead(t *testing.T) {
 	objectName := generateObjectName("read-head")
 	meta := map[string]string{"test-key": "test-value"}
 
-	err = client.PutObjectFromContent(AliyunBucketName, objectName, testContent, meta, 0, nil)
+	err = client.PutObjectFromContent(context.Background(), AliyunBucketName, objectName, testContent, meta, 0, nil)
 	if err != nil {
 		t.Fatalf("PutObjectFromContent failed: %v", err)
 	}
 	defer cleanupObject(t, client, AliyunBucketName, objectName)
 
-	head, exists, err := client.ReadObjectHead(AliyunBucketName, objectName)
+	head, exists, err := client.ReadObjectHead(context.Background(), AliyunBucketName, objectName)
 	if err != nil {
 		t.Fatalf("ReadObjectHead failed: %v", err)
 	}
@@ -584,20 +585,20 @@ func TestUpdateObjectMetas(t *testing.T) {
 	initialMeta := map[string]string{"test-key": "test-value"}
 
 	// 上传对象
-	err = client.PutObjectFromContent(AliyunBucketName, objectName, testContent, initialMeta, 0, nil)
+	err = client.PutObjectFromContent(context.Background(), AliyunBucketName, objectName, testContent, initialMeta, 0, nil)
 	if err != nil {
 		t.Fatalf("PutObjectFromContent failed: %v", err)
 	}
 
 	// 更新元数据
 	updatedMeta := map[string]string{"updated-key": "updated-value"}
-	err = client.UpdateObjectMetas(AliyunBucketName, objectName, updatedMeta)
+	err = client.UpdateObjectMetas(context.Background(), AliyunBucketName, objectName, updatedMeta)
 	if err != nil {
 		t.Fatalf("UpdateObjectMetas failed: %v", err)
 	}
 
 	// 验证更新后的元数据
-	retrievedMeta, exists, err := client.ReadObjectSelfMetas(AliyunBucketName, objectName)
+	retrievedMeta, exists, err := client.ReadObjectSelfMetas(context.Background(), AliyunBucketName, objectName)
 	if err != nil {
 		t.Fatalf("ReadObjectSelfMetas failed: %v", err)
 	}
@@ -627,13 +628,13 @@ func TestSetObjectNxMeta(t *testing.T) {
 	initialMeta := map[string]string{"test-key": "test-value"}
 
 	// 上传对象
-	err = client.PutObjectFromContent(AliyunBucketName, objectName, testContent, initialMeta, 0, nil)
+	err = client.PutObjectFromContent(context.Background(), AliyunBucketName, objectName, testContent, initialMeta, 0, nil)
 	if err != nil {
 		t.Fatalf("PutObjectFromContent failed: %v", err)
 	}
 
 	// 设置条件元数据（失败情况）
-	success, _, err := client.SetObjectNxMeta(AliyunBucketName, objectName, "new-key", "new-value", map[string]string{"test-key": "test-value"}, true)
+	success, _, err := client.SetObjectNxMeta(context.Background(), AliyunBucketName, objectName, "new-key", "new-value", map[string]string{"test-key": "test-value"}, true)
 	if err != nil {
 		t.Fatalf("SetObjectNxMeta failed: %v", err)
 	}
@@ -642,7 +643,7 @@ func TestSetObjectNxMeta(t *testing.T) {
 	}
 
 	// 设置条件元数据成功情况）
-	success, _, err = client.SetObjectNxMeta(AliyunBucketName, objectName, "another-key", "another-value", map[string]string{"non-existent-key": "value"}, true)
+	success, _, err = client.SetObjectNxMeta(context.Background(), AliyunBucketName, objectName, "another-key", "another-value", map[string]string{"non-existent-key": "value"}, true)
 	if err != nil {
 		t.Fatalf("SetObjectNxMeta failed: %v", err)
 	}
@@ -668,13 +669,13 @@ func TestReadObjectPosition(t *testing.T) {
 	objectName := generateObjectName("read-position")
 
 	// 上传对象
-	err = client.PutObjectFromContent(AliyunBucketName, objectName, testContent, nil, 0, nil)
+	err = client.PutObjectFromContent(context.Background(), AliyunBucketName, objectName, testContent, nil, 0, nil)
 	if err != nil {
 		t.Fatalf("PutObjectFromContent failed: %v", err)
 	}
 
 	// 读取对象位置
-	position, exists, err := client.ReadObjectPosition(AliyunBucketName, objectName)
+	position, exists, err := client.ReadObjectPosition(context.Background(), AliyunBucketName, objectName)
 	if err != nil {
 		t.Fatalf("ReadObjectPosition failed: %v", err)
 	}
@@ -703,7 +704,7 @@ func TestGetObjectToFile(t *testing.T) {
 	objectName := generateObjectName("get-to-file")
 
 	// 上传对象
-	err = client.PutObjectFromContent(AliyunBucketName, objectName, testContent, nil, 0, nil)
+	err = client.PutObjectFromContent(context.Background(), AliyunBucketName, objectName, testContent, nil, 0, nil)
 	if err != nil {
 		t.Fatalf("PutObjectFromContent failed: %v", err)
 	}
@@ -716,7 +717,7 @@ func TestGetObjectToFile(t *testing.T) {
 	destPath.Close()
 	defer os.Remove(destPath.Name())
 
-	err = client.GetObjectToFile(AliyunBucketName, objectName, destPath.Name(), 0, nil)
+	err = client.GetObjectToFile(context.Background(), AliyunBucketName, objectName, destPath.Name(), 0, nil)
 	if err != nil {
 		t.Fatalf("GetObjectToFile failed: %v", err)
 	}
@@ -748,13 +749,13 @@ func TestGetObjectContent(t *testing.T) {
 	objectName := generateObjectName("get-content")
 
 	// 上传对象
-	err = client.PutObjectFromContent(AliyunBucketName, objectName, testContent, nil, 0, nil)
+	err = client.PutObjectFromContent(context.Background(), AliyunBucketName, objectName, testContent, nil, 0, nil)
 	if err != nil {
 		t.Fatalf("PutObjectFromContent failed: %v", err)
 	}
 
 	// 下载内容
-	content, err := client.GetObjectContent(AliyunBucketName, objectName, 0, nil)
+	content, err := client.GetObjectContent(context.Background(), AliyunBucketName, objectName, 0, nil)
 	if err != nil {
 		t.Fatalf("GetObjectContent failed: %v", err)
 	}
@@ -780,13 +781,13 @@ func TestGetObjectBytes(t *testing.T) {
 	objectName := generateObjectName("get-bytes")
 
 	// 上传对象
-	err = client.PutObjectFromContent(AliyunBucketName, objectName, testContent, nil, 0, nil)
+	err = client.PutObjectFromContent(context.Background(), AliyunBucketName, objectName, testContent, nil, 0, nil)
 	if err != nil {
 		t.Fatalf("PutObjectFromContent failed: %v", err)
 	}
 
 	// 下载字节
-	bytes, err := client.GetObjectBytes(AliyunBucketName, objectName, 0, nil)
+	bytes, err := client.GetObjectBytes(context.Background(), AliyunBucketName, objectName, 0, nil)
 	if err != nil {
 		t.Fatalf("GetObjectBytes failed: %v", err)
 	}
@@ -812,13 +813,13 @@ func TestGetObjectBytesRange(t *testing.T) {
 	objectName := generateObjectName("get-bytes-range")
 
 	// 上传对象
-	err = client.PutObjectFromContent(AliyunBucketName, objectName, testContent, nil, 0, nil)
+	err = client.PutObjectFromContent(context.Background(), AliyunBucketName, objectName, testContent, nil, 0, nil)
 	if err != nil {
 		t.Fatalf("PutObjectFromContent failed: %v", err)
 	}
 
 	// 下载指定范围（0-4）
-	bytes, err := client.GetObjectBytesRange(AliyunBucketName, objectName, 0, 4, 0, nil)
+	bytes, err := client.GetObjectBytesRange(context.Background(), AliyunBucketName, objectName, 0, 4, 0, nil)
 	if err != nil {
 		t.Fatalf("GetObjectBytesRange failed: %v", err)
 	}
@@ -845,14 +846,14 @@ func TestGetObjectToWriter(t *testing.T) {
 	objectName := generateObjectName("get-to-writer")
 
 	// 上传对象
-	err = client.PutObjectFromContent(AliyunBucketName, objectName, testContent, nil, 0, nil)
+	err = client.PutObjectFromContent(context.Background(), AliyunBucketName, objectName, testContent, nil, 0, nil)
 	if err != nil {
 		t.Fatalf("PutObjectFromContent failed: %v", err)
 	}
 
 	// 下载到Writer
 	var buffer bytes.Buffer
-	err = client.GetObjectToWriter(AliyunBucketName, objectName, &buffer, 0, nil)
+	err = client.GetObjectToWriter(context.Background(), AliyunBucketName, objectName, &buffer, 0, nil)
 	if err != nil {
 		t.Fatalf("GetObjectToWriter failed: %v", err)
 	}
@@ -878,7 +879,7 @@ func TestCheckObjectExist(t *testing.T) {
 	objectName := generateObjectName("check-exist")
 
 	// 检查不存在的对象
-	exists, err := client.CheckObjectExist(AliyunBucketName, objectName)
+	exists, err := client.CheckObjectExist(context.Background(), AliyunBucketName, objectName)
 	if err != nil {
 		t.Fatalf("CheckObjectExist failed: %v", err)
 	}
@@ -887,13 +888,13 @@ func TestCheckObjectExist(t *testing.T) {
 	}
 
 	// 上传对象
-	err = client.PutObjectFromContent(AliyunBucketName, objectName, testContent, nil, 0, nil)
+	err = client.PutObjectFromContent(context.Background(), AliyunBucketName, objectName, testContent, nil, 0, nil)
 	if err != nil {
 		t.Fatalf("PutObjectFromContent failed: %v", err)
 	}
 
 	// 检查存在的对象
-	exists, err = client.CheckObjectExist(AliyunBucketName, objectName)
+	exists, err = client.CheckObjectExist(context.Background(), AliyunBucketName, objectName)
 	if err != nil {
 		t.Fatalf("CheckObjectExist failed: %v", err)
 	}
@@ -923,14 +924,14 @@ func TestListObjects(t *testing.T) {
 	objectNames := make([]string, 3)
 	for i := 0; i < 3; i++ {
 		objectNames[i] = prefix + "object-" + strconv.Itoa(i)
-		err = client.PutObjectFromContent(AliyunBucketName, objectNames[i], "test content", nil, 0, nil)
+		err = client.PutObjectFromContent(context.Background(), AliyunBucketName, objectNames[i], "test content", nil, 0, nil)
 		if err != nil {
 			t.Fatalf("PutObjectFromContent failed: %v", err)
 		}
 	}
 
 	// 列出对象
-	objects, err := client.ListObjects(AliyunBucketName, prefix, "", "", 10, 10)
+	objects, err := client.ListObjects(context.Background(), AliyunBucketName, prefix, "", "", 10, 10)
 	if err != nil {
 		t.Fatalf("ListObjects failed: %v", err)
 	}
@@ -963,14 +964,14 @@ func TestListObjectFiles(t *testing.T) {
 	fileNames := make([]string, 3)
 	for i := 0; i < 3; i++ {
 		fileNames[i] = dirPrefix + "file-" + strconv.Itoa(i)
-		err = client.PutObjectFromContent(AliyunBucketName, fileNames[i], "test content", nil, 0, nil)
+		err = client.PutObjectFromContent(context.Background(), AliyunBucketName, fileNames[i], "test content", nil, 0, nil)
 		if err != nil {
 			t.Fatalf("PutObjectFromContent failed: %v", err)
 		}
 	}
 
 	// 列出文件
-	files, err := client.ListObjectFiles(AliyunBucketName, dirPrefix, "", "", 10, 10)
+	files, err := client.ListObjectFiles(context.Background(), AliyunBucketName, dirPrefix, "", "", 10, 10)
 	if err != nil {
 		t.Fatalf("ListObjectFiles failed: %v", err)
 	}
@@ -1003,14 +1004,14 @@ func TestListObjectDirectories(t *testing.T) {
 	// 创建目录（通过上传目录下的文件）
 	for _, dir := range dirNames {
 		objName := basePrefix + dir + "file.txt"
-		err = client.PutObjectFromContent(AliyunBucketName, objName, "test content", nil, 0, nil)
+		err = client.PutObjectFromContent(context.Background(), AliyunBucketName, objName, "test content", nil, 0, nil)
 		if err != nil {
 			t.Fatalf("PutObjectFromContent failed: %v", err)
 		}
 	}
 
 	// 列出目录
-	dirs, err := client.ListObjectDirectories(AliyunBucketName, basePrefix, "", "", 10, 10)
+	dirs, err := client.ListObjectDirectories(context.Background(), AliyunBucketName, basePrefix, "", "", 10, 10)
 	if err != nil {
 		t.Fatalf("ListObjectDirectories failed: %v", err)
 	}
@@ -1040,19 +1041,19 @@ func TestCopyObject(t *testing.T) {
 	destName := generateObjectName("copy-dest")
 
 	// 上传源对象
-	err = client.PutObjectFromContent(AliyunBucketName, sourceName, testContent, nil, 0, nil)
+	err = client.PutObjectFromContent(context.Background(), AliyunBucketName, sourceName, testContent, nil, 0, nil)
 	if err != nil {
 		t.Fatalf("PutObjectFromContent failed: %v", err)
 	}
 
 	// 复制对象
-	err = client.CopyObject(AliyunBucketName, sourceName, AliyunBucketName, destName, nil, 0, nil)
+	err = client.CopyObject(context.Background(), AliyunBucketName, sourceName, AliyunBucketName, destName, nil, 0, nil)
 	if err != nil {
 		t.Fatalf("CopyObject failed: %v", err)
 	}
 
 	// 验证目标对象存在
-	exists, err := client.CheckObjectExist(AliyunBucketName, destName)
+	exists, err := client.CheckObjectExist(context.Background(), AliyunBucketName, destName)
 	if err != nil {
 		t.Fatalf("CheckObjectExist failed: %v", err)
 	}
@@ -1061,7 +1062,7 @@ func TestCopyObject(t *testing.T) {
 	}
 
 	// 验证内容一致
-	destContent, err := client.GetObjectContent(AliyunBucketName, destName, 0, nil)
+	destContent, err := client.GetObjectContent(context.Background(), AliyunBucketName, destName, 0, nil)
 	if err != nil {
 		t.Fatalf("GetObjectContent failed: %v", err)
 	}
@@ -1088,7 +1089,7 @@ func TestMkIfNxObject(t *testing.T) {
 	meta := map[string]string{"test-key": "test-value"}
 
 	// 创建不存在的对象（应该成功）
-	created, err := client.MkIfNxObject(AliyunBucketName, objectName, meta, nil)
+	created, err := client.MkIfNxObject(context.Background(), AliyunBucketName, objectName, meta, nil)
 	if err != nil {
 		t.Fatalf("MkIfNxObject failed: %v", err)
 	}
@@ -1096,7 +1097,7 @@ func TestMkIfNxObject(t *testing.T) {
 		t.Error("MkIfNxObject should return true when object is created")
 	}
 	// 再次创建同一对象（应该失败）
-	created, err = client.MkIfNxObject(AliyunBucketName, objectName, meta, nil)
+	created, err = client.MkIfNxObject(context.Background(), AliyunBucketName, objectName, meta, nil)
 	if err != nil {
 		t.Fatalf("MkIfNxObject failed: %v", err)
 	}
@@ -1123,7 +1124,7 @@ func TestMkIfNxAppendableObject(t *testing.T) {
 	meta := map[string]string{"test-key": "test-value"}
 
 	// 创建可追加对象
-	created, err := client.MkIfNxAppendableObject(AliyunBucketName, objectName, meta, nil)
+	created, err := client.MkIfNxAppendableObject(context.Background(), AliyunBucketName, objectName, meta, nil)
 	if err != nil {
 		t.Fatalf("MkIfNxAppendableObject failed: %v", err)
 	}
@@ -1132,7 +1133,7 @@ func TestMkIfNxAppendableObject(t *testing.T) {
 	}
 
 	// 再次创建同一对象（应该失败）
-	created, err = client.MkIfNxAppendableObject(AliyunBucketName, objectName, meta, nil)
+	created, err = client.MkIfNxAppendableObject(context.Background(), AliyunBucketName, objectName, meta, nil)
 	if err != nil {
 		t.Fatalf("MkIfNxAppendableObject failed: %v", err)
 	}
@@ -1143,13 +1144,13 @@ func TestMkIfNxAppendableObject(t *testing.T) {
 
 	// 追加内容
 	appendContent := "append content"
-	_, err = client.AppendObjectFromContent(AliyunBucketName, objectName, appendContent, -1, nil, 0, nil)
+	_, err = client.AppendObjectFromContent(context.Background(), AliyunBucketName, objectName, appendContent, -1, nil, 0, nil)
 	if err != nil {
 		t.Fatalf("AppendObjectFromContent failed: %v", err)
 	}
 
 	// 验证内容
-	content, err := client.GetObjectContent(AliyunBucketName, objectName, 0, nil)
+	content, err := client.GetObjectContent(context.Background(), AliyunBucketName, objectName, 0, nil)
 	if err != nil {
 		t.Fatalf("GetObjectContent failed: %v", err)
 	}
@@ -1175,19 +1176,19 @@ func TestDeleteObject(t *testing.T) {
 	objectName := generateObjectName("delete-object")
 
 	// 上传对象
-	err = client.PutObjectFromContent(AliyunBucketName, objectName, testContent, nil, 0, nil)
+	err = client.PutObjectFromContent(context.Background(), AliyunBucketName, objectName, testContent, nil, 0, nil)
 	if err != nil {
 		t.Fatalf("PutObjectFromContent failed: %v", err)
 	}
 
 	// 删除对象
-	err = client.DeleteObject(AliyunBucketName, objectName)
+	err = client.DeleteObject(context.Background(), AliyunBucketName, objectName)
 	if err != nil {
 		t.Fatalf("DeleteObject failed: %v", err)
 	}
 
 	// 验证对象不存在
-	exists, err := client.CheckObjectExist(AliyunBucketName, objectName)
+	exists, err := client.CheckObjectExist(context.Background(), AliyunBucketName, objectName)
 	if err != nil {
 		t.Fatalf("CheckObjectExist failed: %v", err)
 	}
@@ -1210,21 +1211,21 @@ func TestDeleteObjects(t *testing.T) {
 	objectNames := make([]string, 3)
 	for i := 0; i < 3; i++ {
 		objectNames[i] = generateObjectName("delete-objects-") + strconv.Itoa(i)
-		err = client.PutObjectFromContent(AliyunBucketName, objectNames[i], "test content", nil, 0, nil)
+		err = client.PutObjectFromContent(context.Background(), AliyunBucketName, objectNames[i], "test content", nil, 0, nil)
 		if err != nil {
 			t.Fatalf("PutObjectFromContent failed: %v", err)
 		}
 	}
 
 	// 批量删除对象
-	err = client.DeleteObjects(AliyunBucketName, objectNames)
+	err = client.DeleteObjects(context.Background(), AliyunBucketName, objectNames)
 	if err != nil {
 		t.Fatalf("DeleteObjects failed: %v", err)
 	}
 
 	// 验证所有对象都不存在
 	for _, objName := range objectNames {
-		exists, err := client.CheckObjectExist(AliyunBucketName, objName)
+		exists, err := client.CheckObjectExist(context.Background(), AliyunBucketName, objName)
 		if err != nil {
 			t.Fatalf("CheckObjectExist failed: %v", err)
 		}
@@ -1254,21 +1255,21 @@ func TestDeleteObjectsFromDirectory(t *testing.T) {
 		if i < 2 {
 			deleteObjectNames[i] = objectNames[i]
 		}
-		err = client.PutObjectFromContent(AliyunBucketName, objectNames[i], "test content", nil, 0, nil)
+		err = client.PutObjectFromContent(context.Background(), AliyunBucketName, objectNames[i], "test content", nil, 0, nil)
 		if err != nil {
 			t.Fatalf("PutObjectFromContent failed: %v", err)
 		}
 	}
 
 	// 删除目录中的对象（保留目录）
-	err = client.DeleteObjectsFromDirectory(AliyunBucketName, dirName)
+	err = client.DeleteObjectsFromDirectory(context.Background(), AliyunBucketName, dirName)
 	if err != nil {
 		t.Fatalf("DeleteObjectsFromDirectory failed: %v", err)
 	}
 
 	// 验证所有对象都不存在
 	for _, objName := range objectNames {
-		exists, err := client.CheckObjectExist(AliyunBucketName, objName)
+		exists, err := client.CheckObjectExist(context.Background(), AliyunBucketName, objName)
 		if err != nil {
 			t.Fatalf("CheckObjectExist failed: %v", err)
 		}
@@ -1294,14 +1295,14 @@ func TestDeleteDirectory(t *testing.T) {
 	fileNames := make([]string, 2)
 	for i := 0; i < 2; i++ {
 		fileNames[i] = dirName + "file-" + strconv.Itoa(i) + ".txt"
-		err = client.PutObjectFromContent(AliyunBucketName, fileNames[i], "test content", nil, 0, nil)
+		err = client.PutObjectFromContent(context.Background(), AliyunBucketName, fileNames[i], "test content", nil, 0, nil)
 		if err != nil {
 			t.Fatalf("PutObjectFromContent failed: %v", err)
 		}
 	}
 
 	// 删除目录（不包括文件）
-	success, err := client.DeleteDirectory(AliyunBucketName, dirName, false)
+	success, err := client.DeleteDirectory(context.Background(), AliyunBucketName, dirName, false)
 	if err != nil {
 		t.Errorf("DeleteDirectory failed: %v", err)
 	}
@@ -1311,7 +1312,7 @@ func TestDeleteDirectory(t *testing.T) {
 
 	// 验证所有文件都存在
 	for _, fileName := range fileNames {
-		exists, err := client.CheckObjectExist(AliyunBucketName, fileName)
+		exists, err := client.CheckObjectExist(context.Background(), AliyunBucketName, fileName)
 		if err != nil {
 			t.Errorf("CheckObjectExist failed: %v", err)
 		}
@@ -1321,14 +1322,14 @@ func TestDeleteDirectory(t *testing.T) {
 	}
 
 	// 删除目录（包括文件）
-	success, err = client.DeleteDirectory(AliyunBucketName, dirName, true)
+	success, err = client.DeleteDirectory(context.Background(), AliyunBucketName, dirName, true)
 	if err != nil {
 		t.Fatalf("DeleteDirectory failed: %v", err)
 	}
 
 	// 验证所有文件都不存在
 	for _, fileName := range fileNames {
-		exists, err := client.CheckObjectExist(AliyunBucketName, fileName)
+		exists, err := client.CheckObjectExist(context.Background(), AliyunBucketName, fileName)
 		if err != nil {
 			t.Fatalf("CheckObjectExist failed: %v", err)
 		}

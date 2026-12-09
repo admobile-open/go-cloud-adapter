@@ -13,11 +13,12 @@ import (
 	"github.com/volcengine/volc-sdk-golang/service/tls"
 )
 
+// Client 封装火山云 TLS 的日志查询能力。
 type Client struct {
-	clog.BaseClient
-	instance  tls.Client
-	projectId string
-	topicId   string
+	clog.BaseClient            // 提供 SQL 模板注册、格式化和分页语句拼接能力。
+	instance        tls.Client // 执行火山云 TLS 查询的 SDK 客户端。
+	projectId       string     // 火山云项目 ID。
+	topicId         string     // 火山云日志主题 ID。
 }
 
 func NewClient(conf *Config, projectId string, topicId string) *Client {
@@ -84,7 +85,7 @@ func (c *Client) GetLogs(sqlName string, formats []any, st int64, et int64, limi
 
 	result := &clog.LogsResult{
 		Complete: strings.EqualFold(resp.Status, "complete"),
-		Count:    int64(resp.HitCount),
+		Count:    int64(len(resp.Logs)),
 		Logs:     make([]map[string]string, 0, len(resp.Logs)),
 	}
 	result.More = result.Count >= limit
@@ -166,7 +167,7 @@ func (c *Client) SelectLogs(sqlName string, formats []any, st int64, et int64, o
 
 	result := &clog.LogsResult{
 		Complete: strings.EqualFold(resp.Status, "complete"),
-		Count:    int64(resp.HitCount),
+		Count:    int64(len(resp.AnalysisResult.Data)),
 		Logs:     make([]map[string]string, 0, len(resp.AnalysisResult.Data)),
 	}
 	result.More = result.Count >= limit

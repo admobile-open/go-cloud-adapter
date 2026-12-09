@@ -1,5 +1,22 @@
 # 变更日志
 
+## v0.3.1 - 2026-12-09
+
+记录时间：2026-12-09 Asia/Shanghai
+
+### 修复
+
+- 修复火山云日志查询结果中的 `Count` 取值错误。`GetLogs` 现在使用 `len(resp.Logs)`，表示本次原始日志查询实际返回的条数；`SelectLogs` 使用 `len(resp.AnalysisResult.Data)`，表示本次分析查询实际返回的数据行数。
+- 不再将火山云响应的 `HitCount` 作为 `LogsResult.Count`。`HitCount` 表示检索命中总量，不符合 `cloud/log.LogsResult.Count` 的“本次返回数据量”契约。
+- `More` 继续基于修正后的本页返回条数计算，避免命中总量远大于本页数据时给出错误的 `More` 结果。
+- 新增回归测试，使用 `HitCount` 与本页条数不同的响应，分别覆盖 `GetLogs` 和 `SelectLogs`。
+
+### 影响范围与升级说明
+
+- `v0.3.1` 之前已发布的版本均受此问题影响，包括 `v0.2.1-alpha` 至 `v0.2.6-alpha` 以及 `v0.3.0`。
+- 旧版本不再单独回溯发布修复，使用火山云日志查询且依赖 `LogsResult.Count` 的调用方统一升级到 `v0.3.1`。
+- `v0.2.x` 调用方升级到 `v0.3.1` 时，会同时承接 `v0.3.0` 引入的对象存储 `ctx context.Context` 接口变更；日志查询方法签名不变，无需调整 `GetLogs`、`SelectLogs` 的调用参数。
+
 ## v0.3.0 - 2026-12-07
 
 记录时间：2026-12-07 Asia/Shanghai

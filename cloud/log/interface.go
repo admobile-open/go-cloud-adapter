@@ -1,6 +1,9 @@
 package log
 
-import "fmt"
+import (
+	"fmt"
+	"strings"
+)
 
 // 日志生产者接口
 type Producer interface {
@@ -47,7 +50,12 @@ type Sql struct {
 	Store    string `json:"store"`    // 存储/主题
 }
 
+// Format 格式化 SQL 模板。无参数时直接返回 SQL，避免 fmt.Sprintf 将取模或 LIKE 中的百分号误判为格式占位符；
+// 同时将历史写法中的 %% 还原为 %。有参数时保持原有格式化行为，取模百分号仍按历史约定写成 %%。
 func (s *Sql) Format(formats []any) string {
+	if len(formats) == 0 {
+		return strings.ReplaceAll(s.Template, "%%", "%")
+	}
 	return fmt.Sprintf(s.Template, formats...)
 }
 

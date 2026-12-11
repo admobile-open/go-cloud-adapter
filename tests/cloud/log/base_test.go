@@ -20,6 +20,52 @@ func TestSqlFormat(t *testing.T) {
 	}
 }
 
+func TestSqlFormatWithoutFormats(t *testing.T) {
+	tests := []struct {
+		name     string
+		template string
+		want     string
+	}{
+		{
+			name:     "取模运算符",
+			template: "select * from log where __time__ - (__time__ % 300) > 0",
+			want:     "select * from log where __time__ - (__time__ % 300) > 0",
+		},
+		{
+			name:     "LIKE 百分号",
+			template: "select * from log where path like '%/api/%'",
+			want:     "select * from log where path like '%/api/%'",
+		},
+		{
+			name:     "历史双百分号",
+			template: "select * from log where path like '%%/api/%%'",
+			want:     "select * from log where path like '%/api/%'",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			sql := clog.Sql{Template: tt.template}
+			if got := sql.Format(nil); got != tt.want {
+				t.Fatalf("sql format mismatch, want=%q got=%q", tt.want, got)
+			}
+		})
+	}
+}
+
+func TestSqlFormatWithEscapedModuloAndFormats(t *testing.T) {
+	sql := clog.Sql{
+		Name:     "moduloByLevel",
+		Template: "select * from log where __time__ - (__time__ %% 300) > 0 and level = '%s' and code = %d",
+	}
+
+	got := sql.Format([]any{"ERROR", 500})
+	want := "select * from log where __time__ - (__time__ % 300) > 0 and level = 'ERROR' and code = 500"
+	if got != want {
+		t.Fatalf("sql format mismatch, want=%q got=%q", want, got)
+	}
+}
+
 func TestBaseClientRegistAndFormatSql(t *testing.T) {
 	base := &clog.BaseClient{
 		Sqls: map[string]clog.Sql{},
